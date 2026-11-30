@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>개운록 開運錄 — 정통사주 · 신년운세 · 맞춤 개운법</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="description" content="정통 만세력으로 사주팔자를 계산하고, 신년운세·오늘의 운세·궁합·택일은 물론 내 사주에 맞춘 정밀 개운법까지 처방하는 사주 앱.">
+<meta name="theme-color" content="#090812">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="개운록">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div class="bg-orbit" aria-hidden="true"></div>
+
+<header class="app-header" id="appHeader">
+  <button class="brand" id="brandBtn" type="button" aria-label="홈으로">
+    <span class="brand-mark">開</span>
+    <span class="brand-text">
+      <strong>개운록</strong>
+      <small>開運錄</small>
+    </span>
+  </button>
+  <div class="header-right">
+    <button class="profile-chip" id="profileChip" type="button" aria-label="프로필 전환">
+      <span class="chip-dot" id="chipDot"></span>
+      <span class="chip-name" id="chipName">사주 입력</span>
+    </button>
+  </div>
+</header>
+
+<main id="view" class="view" role="main"></main>
+
+<nav class="tabbar" id="tabbar" aria-label="주 메뉴">
+  <button class="tab" data-tab="chart" type="button"><span class="tab-ico">☰</span><span class="tab-lb">내 사주</span></button>
+  <button class="tab" data-tab="fortune" type="button"><span class="tab-ico">✦</span><span class="tab-lb">운세</span></button>
+  <button class="tab" data-tab="gaewun" type="button"><span class="tab-ico">✧</span><span class="tab-lb">개운법</span></button>
+  <button class="tab" data-tab="compat" type="button"><span class="tab-ico">♡</span><span class="tab-lb">궁합·택일</span></button>
+  <button class="tab" data-tab="vault" type="button"><span class="tab-ico">◈</span><span class="tab-lb">저장함</span></button>
+</nav>
+
+<div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+<div class="sheet" id="sheet" hidden></div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="./vendor/lunar.js"></script>
+<script src="./sajuEngine.js"></script>
+<script src="./interpretation.js"></script>
+<script src="./gaewunEngine.js"></script>
+<script src="./adAdapter.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
