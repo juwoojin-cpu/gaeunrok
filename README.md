@@ -25,7 +25,7 @@
 ## 2. 파일 구조
 
 ```
-saju-app/
+gaeunrok/
 ├── index.html            # 화면 뼈대 (헤더·본문·하단 탭·시트)
 ├── styles.css            # 동양적 미드나잇 + 금박 테마, iOS 안전영역 대응
 ├── app.js                # 라우터(해시)·화면 렌더·저장소·결과카드 캔버스·AI 호출
@@ -37,7 +37,7 @@ saju-app/
 ├── sw.js                 # 서비스 워커 (index.html 네트워크 우선, 자산 stale-while-revalidate)
 ├── icons/                # 192·512·maskable·apple-touch·favicon
 ├── vendor/lunar.js       # lunar-javascript 1.7.8 (MIT) — 양음력 변환·천문 절기표
-├── tools/                # 검증 스크립트 (엔진 테스트, 스크린샷, 아이콘 생성)
+├── tools/                # 검증 스크립트 (엔진 테스트, 스크린샷, 아이콘 생성) — 배포에는 포함하지 않음
 └── README.md
 ```
 
@@ -87,15 +87,16 @@ $ python3 tools/test_engine.py
 
 ## 5. 배포
 
-### GitHub Pages
-```bash
-# 저장소 루트에 saju-app 폴더 내용을 올리는 경우
-git add saju-app && git commit -m "개운록 사주앱" && git push
+### GitHub Pages (현재 배포 방식)
+앱 파일(`index.html`부터 `vendor/`까지)이 **저장소 루트**에 그대로 올라가 있습니다.
 
-# Settings → Pages → Branch: main / root 선택
-# https://<user>.github.io/<repo>/saju-app/ 로 접속
+```bash
+# 최초 1회: 저장소 Settings → Pages → Source: Deploy from a branch
+#            Branch: main / Folder: / (root) → Save
+# 1~2분 뒤 https://juwoojin-cpu.github.io/gaeunrok/ 로 접속
+git push origin main
 ```
-`index.html`이 폴더 안에 있으면 `…/<repo>/saju-app/` 경로로 열립니다. 도메인 루트에 올리려면 `saju-app/` 안의 파일을 루트로 옮기면 됩니다(상대경로라 수정 불필요).
+이후에는 `main`에 push만 하면 Pages가 자동으로 다시 배포합니다. 모든 내부 경로가 `./` 상대경로라 루트든 서브패스든 그대로 동작합니다.
 
 ### 로컬 확인
 ```bash
