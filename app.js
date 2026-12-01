@@ -21,12 +21,14 @@
 
   var savedSettings = lsGet(K.settings, {});
   /* 이전 버전에 저장된 AI 키·중계 서버 값은 더 이상 쓰지 않으므로 기기에서 지운다 */
+  var hadAiKeys = ['provider', 'apiKey', 'relayUrl', 'model'].some(function (k) { return k in savedSettings; });
   ['provider', 'apiKey', 'relayUrl', 'model'].forEach(function (k) { delete savedSettings[k]; });
   var db = {
     profiles: lsGet(K.profiles, []),
     current: lsGet(K.current, null),
     settings: Object.assign({ adsenseClient: '', adsenseSlot: '', coupangId: '', houseAd: true }, savedSettings)
   };
+  if (hadAiKeys) { try { localStorage.setItem(K.settings, JSON.stringify(db.settings)); } catch (e) { } }
 
   function saveProfiles() { lsSet(K.profiles, db.profiles); }
   function saveSettings() { lsSet(K.settings, db.settings); }
