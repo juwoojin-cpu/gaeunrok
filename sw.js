@@ -1,10 +1,10 @@
-/* 개운록 開運錄 — 서비스 워커
+/* 개운록 開運錄 · 서비스 워커
  * 정책
  *  - 내비게이션(index.html)은 network-first + no-store 캐시: 업데이트가 바로 반영된다.
  *  - 정적 자산(css/js/vendor/icons)은 stale-while-revalidate.
  *  - 새 버전이 활성화되면 이전 캐시를 모두 지운다.
  */
-const VERSION = 'gaewunrok-v1.2.2-2026-12-01';
+const VERSION = 'gaewunrok-v1.2.3-2026-12-02';
 const PRECACHE = [
   './',
   './index.html',

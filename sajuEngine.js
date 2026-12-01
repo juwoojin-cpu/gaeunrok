@@ -1,5 +1,5 @@
 /* ==========================================================================
- * sajuEngine.js — 정통 만세력(萬歲曆) · 사주 분석 엔진
+ * sajuEngine.js · 정통 만세력(萬歲曆) · 사주 분석 엔진
  * --------------------------------------------------------------------------
  *  - 양력/음력(윤달 포함) 변환 : vendor/lunar.js (lunar-javascript 1.7.8, MIT)
  *  - 24절기 시각(천문 계산)     : vendor/lunar.js 의 절기표를 UTC 기준 epoch 로 변환
@@ -34,7 +34,7 @@
 
   var GAN_ELEM = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4];
   var ZHI_ELEM = [4, 2, 0, 0, 2, 1, 1, 2, 3, 3, 2, 4];
-  /* 지장간 (본기, 중기, 여기) — GAN index */
+  /* 지장간 (본기, 중기, 여기) · GAN index */
   var HIDDEN = [[9], [5, 9, 7], [0, 2, 4], [1], [4, 1, 9], [2, 4, 6], [3, 5], [5, 3, 1], [6, 8, 4], [7], [4, 7, 3], [8, 0]];
   var HIDDEN_WEIGHT = [[1], [0.6, 0.25, 0.15], [0.6, 0.25, 0.15], [1], [0.6, 0.25, 0.15], [0.6, 0.25, 0.15],
     [0.7, 0.3], [0.6, 0.25, 0.15], [0.6, 0.25, 0.15], [1], [0.6, 0.25, 0.15], [0.7, 0.3]];
@@ -49,7 +49,7 @@
   /* 일간별 장생 지지 */
   var JANGSAENG_ZHI = [11, 6, 2, 9, 2, 9, 5, 0, 8, 3];
 
-  /* 절기(節) 12개 — 월건의 시작점 */
+  /* 절기(節) 12개 · 월건의 시작점 */
   var JEOL = [
     { name: '입춘', hanja: '立春', zhi: 2, month: 1 }, { name: '경칩', hanja: '驚蟄', zhi: 3, month: 2 },
     { name: '청명', hanja: '淸明', zhi: 4, month: 3 }, { name: '입하', hanja: '立夏', zhi: 5, month: 4 },
@@ -80,7 +80,7 @@
   var pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
 
   /* ------------------------------------------------------------------ *
-   * 2. 만세력 기초 — JD, 양음력, 절기
+   * 2. 만세력 기초 · JD, 양음력, 절기
    * ------------------------------------------------------------------ */
   function vendor() {
     if (typeof global.Solar === 'undefined' || typeof global.Lunar === 'undefined') {
@@ -115,7 +115,7 @@
     return { year: s.getYear(), month: s.getMonth(), day: s.getDay() };
   }
 
-  /* 절기표 (한국 표준시 epoch ms) — 라이브러리는 베이징시각(UTC+8) 표기 */
+  /* 절기표 (한국 표준시 epoch ms) · 라이브러리는 베이징시각(UTC+8) 표기 */
   var jqCache = {};
   function jieqiTable(solarYear) {
     if (jqCache[solarYear]) return jqCache[solarYear];
@@ -380,7 +380,7 @@
 
     /* 천을귀인 */
     (CHEONEUL[dayStem] || []).forEach(function (k) {
-      zhis.forEach(function (z, i) { if (z === k) list.push({ name: '천을귀인', hanja: '天乙貴人', where: pos[i], note: '가장 큰 귀인성 — 어려울 때 사람이 나타난다' }); });
+      zhis.forEach(function (z, i) { if (z === k) list.push({ name: '천을귀인', hanja: '天乙貴人', where: pos[i], note: '가장 큰 귀인성 · 어려울 때 사람이 나타난다' }); });
     });
 
     /* 문창 / 금여 / 양인 / 홍염 */
@@ -398,9 +398,9 @@
       var base = pos[baseIdx] + ' 기준 ';
       zhis.forEach(function (z, i) {
         if (i === baseIdx) return;
-        if (z === DOHWA_BY_GROUP[g]) list.push({ name: '도화살', hanja: '桃花煞', where: pos[i], note: base + '도화 — 인기·매력·끌림' });
-        if (z === YEOKMA_BY_GROUP[g]) list.push({ name: '역마살', hanja: '驛馬煞', where: pos[i], note: base + '역마 — 이동·여행·해외·변동' });
-        if (z === HWAGAE_BY_GROUP[g]) list.push({ name: '화개살', hanja: '華蓋煞', where: pos[i], note: base + '화개 — 예술·종교·고독한 몰입' });
+        if (z === DOHWA_BY_GROUP[g]) list.push({ name: '도화살', hanja: '桃花煞', where: pos[i], note: base + '도화 · 인기·매력·끌림' });
+        if (z === YEOKMA_BY_GROUP[g]) list.push({ name: '역마살', hanja: '驛馬煞', where: pos[i], note: base + '역마 · 이동·여행·해외·변동' });
+        if (z === HWAGAE_BY_GROUP[g]) list.push({ name: '화개살', hanja: '華蓋煞', where: pos[i], note: base + '화개 · 예술·종교·고독한 몰입' });
       });
     });
 
@@ -552,9 +552,9 @@
     for (var el = 0; el < 5; el++) {
       var rel = relMap[el];
       if (strongSide) {
-        if (rel === 1) scores[el] += 26; /* 식상 — 설기 */
-        if (rel === 2) scores[el] += 24; /* 재성 — 소모 */
-        if (rel === 4) scores[el] += 22; /* 관성 — 제어 */
+        if (rel === 1) scores[el] += 26; /* 식상 · 설기 */
+        if (rel === 2) scores[el] += 24; /* 재성 · 소모 */
+        if (rel === 4) scores[el] += 22; /* 관성 · 제어 */
         if (rel === 0) scores[el] -= 18;
         if (rel === 3) scores[el] -= 16;
       } else if (weakSide) {
@@ -585,7 +585,7 @@
     if (johuTarget !== null) {
       scores[johuTarget] += (season.key === 'winter' || season.key === 'summer') ? 34 : 20;
       scores[mod(johuTarget + 1, 5)] += 8;
-      notes.push(season.name + ' 출생 — ' + ELEM[johuTarget] + ' 기운으로 한난조습을 조절하는 조후가 중요');
+      notes.push(season.name + ' 출생 · ' + ELEM[johuTarget] + ' 기운으로 한난조습을 조절하는 조후가 중요');
     }
 
     /* (3) 과다·부족 */
@@ -737,7 +737,7 @@
 
     var counts = { '비겁': 0, '식상': 0, '재성': 0, '관성': 0, '인성': 0 };
     keysOf(p.timeUnknown).forEach(function (k) {
-      /* 천간(일간 제외) + 지지 본기 — 시주 미상이면 6글자 기준 */
+      /* 천간(일간 제외) + 지지 본기 · 시주 미상이면 6글자 기준 */
       if (k !== 'day') counts[SIPSUNG_GROUP[sipsungMap[k].gan]] += 1;
       counts[SIPSUNG_GROUP[sipsungMap[k].zhi[0]]] += 1;
     });
@@ -841,7 +841,7 @@
     var avoidBranch = mod(dg.branch + 6, 12);
     var avoidHour = ZHI_HOUR[avoidBranch];
 
-    /* 럭키 컬러/숫자/방위 — 용신·희신 오행 기준 */
+    /* 럭키 컬러/숫자/방위 · 용신·희신 오행 기준 */
     var luckyElem = analysis.yong.yongsin;
     var COLOR = { 0: ['그린·올리브', '연두·청록'], 1: ['레드·코랄', '푸시아·자주'], 2: ['베이지·머스터드', '테라코타·브라운'], 3: ['화이트·실버', '골드·샴페인'], 4: ['네이비·블랙', '스카이블루·민트'] };
     var NUM = { 0: [3, 8], 1: [2, 7], 2: [5, 10], 3: [4, 9], 4: [1, 6] };
@@ -876,7 +876,7 @@
     var gr = ganRelation(aDay, bDay);
     var ganScore = gr.type === '합' ? 18 : (gr.type === '생' ? 12 : (gr.type === '비화' ? 8 : (gr.type === '설기' ? 6 : -6)));
     score += ganScore;
-    parts.push({ key: '일간', label: '일간(나) 관계', value: ganScore, note: GAN[aDay] + ' ↔ ' + GAN[bDay] + ' : ' + (gr.type === '합' ? '천간합 — 서로 강하게 끌리는 인연' : gr.type === '생' ? '상생 — 한쪽이 자연스럽게 채워 주는 관계' : gr.type === '비화' ? '같은 기운 — 친구처럼 편안한 관계' : gr.type === '설기' ? '내가 베푸는 관계 — 주는 쪽이 익숙' : '상극 — 부딪히지만 자극이 되는 관계') });
+    parts.push({ key: '일간', label: '일간(나) 관계', value: ganScore, note: GAN[aDay] + ' ↔ ' + GAN[bDay] + ' : ' + (gr.type === '합' ? '천간합 · 서로 강하게 끌리는 인연' : gr.type === '생' ? '상생 · 한쪽이 자연스럽게 채워 주는 관계' : gr.type === '비화' ? '같은 기운 · 친구처럼 편안한 관계' : gr.type === '설기' ? '내가 베푸는 관계 · 주는 쪽이 익숙' : '상극 · 부딪히지만 자극이 되는 관계') });
 
     /* 일지 관계 */
     var zr = zhiRelation(aBranch, bBranch);
@@ -955,22 +955,22 @@
       });
       var score = 55;
       var reasons = [];
-      if (conf.good.indexOf(ss) >= 0) { score += 14; reasons.push(ss + '일 — ' + conf.note); }
+      if (conf.good.indexOf(ss) >= 0) { score += 14; reasons.push(ss + '일 · ' + conf.note); }
       if (conf.bad.indexOf(ss) >= 0) { score -= 10; reasons.push(ss + '일은 이 목적에는 기운이 흐트러지기 쉬움'); }
       var hapN = 0, chungN = 0;
       relations.forEach(function (r) {
         if (r.type === '육합' || r.type === '삼합') { hapN += 1; reasons.push(r.pos + '와 ' + r.type); }
-        if (r.type === '충') { chungN += 1; reasons.push(r.pos + '와 충 — 변수·지연 주의'); }
+        if (r.type === '충') { chungN += 1; reasons.push(r.pos + '와 충 · 변수·지연 주의'); }
       });
       score += Math.min(10, hapN * 5);
       score -= chungN * 11;
-      if (twelve === '장생' || twelve === '관대' || twelve === '임관' || twelve === '제왕') { score += 6; reasons.push('12운성 ' + twelve + ' — 기운이 올라오는 날'); }
+      if (twelve === '장생' || twelve === '관대' || twelve === '임관' || twelve === '제왕') { score += 6; reasons.push('12운성 ' + twelve + ' · 기운이 올라오는 날'); }
       if (twelve === '절' || twelve === '사' || twelve === '병') { score -= 6; }
       var xunStart = Math.floor(analysis.pillars.day.index / 10) * 10;
       var kong = [mod(xunStart % 12 + 10, 12), mod(xunStart % 12 + 11, 12)];
-      if (kong.indexOf(dg.branch) >= 0) { score -= 14; reasons.push('내 공망에 드는 날 — 중요한 약속은 비켜 가는 편'); }
+      if (kong.indexOf(dg.branch) >= 0) { score -= 14; reasons.push('내 공망에 드는 날 · 중요한 약속은 비켜 가는 편'); }
       var isCheoneul = (CHEONEUL[analysis.dayStem] || []).indexOf(dg.branch) >= 0;
-      if (isCheoneul) { score += 10; reasons.push('천을귀인일 — 도와주는 사람이 나타남'); }
+      if (isCheoneul) { score += 10; reasons.push('천을귀인일 · 도와주는 사람이 나타남'); }
       /* 손 없는 날 개념(음력 9·10·19·20·29·30) 간단 반영 */
       score = Math.max(15, Math.min(98, Math.round(score)));
       out.push({

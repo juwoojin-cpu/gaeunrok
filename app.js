@@ -1,5 +1,5 @@
 /* ==========================================================================
- * app.js — 개운록 開運錄 UI · 라우터 · 저장소
+ * app.js · 개운록 開運錄 UI · 라우터 · 저장소
  * ========================================================================== */
 (function () {
   'use strict';
@@ -139,7 +139,7 @@
     html += '<div class="ct-rowlabel">地支</div>';
     cols.forEach(function (c) {
       var p = P[c[0]], unknown = c[0] === 'hour' && a.timeUnknown;
-      if (unknown) { html += '<div class="ct-cell"><span class="zhi dim">?</span><span class="zhi-ko">—</span></div>'; return; }
+      if (unknown) { html += '<div class="ct-cell"><span class="zhi dim">?</span><span class="zhi-ko">·</span></div>'; return; }
       html += '<div class="ct-cell' + (c[0] === 'day' ? ' day-pillar' : '') + '">' +
         '<span class="ss-small">' + a.sipsung[c[0]].zhi[0] + '</span>' +
         '<span class="zhi el-' + S.ZHI_ELEM[p.branch] + '">' + S.ZHI[p.branch] + '</span>' +
@@ -149,14 +149,14 @@
     html += '<div class="ct-rowlabel">藏干</div>';
     cols.forEach(function (c) {
       var p = P[c[0]], unknown = c[0] === 'hour' && a.timeUnknown;
-      if (unknown) { html += '<div class="ct-cell"><span class="hidden-stems">—</span></div>'; return; }
+      if (unknown) { html += '<div class="ct-cell"><span class="hidden-stems">·</span></div>'; return; }
       html += '<div class="ct-cell"><span class="hidden-stems">' + S.HIDDEN[p.branch].map(function (h) { return S.GAN[h]; }).join(' ') + '</span></div>';
     });
     /* 12운성 */
     html += '<div class="ct-rowlabel">12運星</div>';
     cols.forEach(function (c) {
       var unknown = c[0] === 'hour' && a.timeUnknown;
-      html += '<div class="ct-cell"><span class="twelve-small">' + (unknown ? '—' : a.sipsung[c[0]].twelve) + '</span></div>';
+      html += '<div class="ct-cell"><span class="twelve-small">' + (unknown ? '·' : a.sipsung[c[0]].twelve) + '</span></div>';
     });
     html += '</div>';
     return html;
@@ -170,8 +170,20 @@
   }
 
   /* ---------------- 라우터 ---------------- */
+  /* 신년운세 기준 연도
+   * 11월부터는 다음 해(정미년 등)를 기본으로 보여 준다. "한 달 먼저 대비"가 이 앱의 신년운세 콘셉트다.
+   * 1~10월에는 그 해가 이미 진행 중이므로 올해를 기본으로 둔다. */
+  function defaultFortuneYear() {
+    var d = new Date();
+    return d.getMonth() >= 10 ? d.getFullYear() + 1 : d.getFullYear();
+  }
+  function yearGanZhi(y) {
+    var idx = (((y - 4) % 60) + 60) % 60;
+    return { idx: idx, ko: S.ganZhiKo(idx), hanja: S.GAN[idx % 10] + S.ZHI[idx % 12] };
+  }
+
   var state = {
-    screen: 'home', chartTab: 'wonguk', fortuneTab: 'today', year: new Date().getFullYear(),
+    screen: 'home', chartTab: 'wonguk', fortuneTab: 'today', year: defaultFortuneYear(),
     compatMode: 'compat', compatId: null, compatNew: null, taekilPurpose: 'contract',
     monthSel: null, rxFilter: 'all'
   };
@@ -184,6 +196,7 @@
     var scr = parts[0] || 'home';
     if (['home', 'chart', 'fortune', 'gaewun', 'compat', 'vault', 'new', 'edit'].indexOf(scr) < 0) scr = 'home';
     state.screen = scr;
+    if (scr === 'fortune' && parts[1]) state.fortuneTab = parts[1] === 'year' ? 'year' : 'today';
     if (scr === 'edit' && parts[1]) state.editId = parts[1];
   }
 
@@ -239,9 +252,20 @@
       '<button class="btn sm" data-act="go" data-screen="gaewun">개운법 열기</button></div>' +
       '</section>';
 
+    /* 2027 정미년 미리 보기: 9월부터 다음 해 신년운세를 "한 달 먼저" 콘셉트로 띄운다 */
+    var promo = newYearPromo();
+    if (promo) {
+      html += '<section class="section"><button class="promo" data-act="go" data-screen="fortune" data-sub="year">' +
+        '<span class="promo-top"><span class="promo-year">' + promo.year + ' ' + promo.g.ko + '년</span>' +
+        '<span class="promo-tag">한 달 먼저</span></span>' +
+        '<strong class="promo-title">' + promo.year + ' ' + promo.g.ko + '년, 남들보다 한 달 먼저 준비하는 신년운세</strong>' +
+        '<span class="promo-sub">입춘(' + promo.year + '.2.4) 전에 월별 흐름과 세운을 미리 확인하세요</span>' +
+        '<span class="promo-go">신년운세 열기 →</span></button></section>';
+    }
+
     html += '<section class="section"><div class="feature-grid">' +
       featureBtn('☰', '정통사주', '원국·십성·용신·대운', 'chart') +
-      featureBtn('✦', '신년운세', yearLabel(), 'fortune') +
+      featureBtn('✦', '신년운세', yearLabel(), 'fortune', 'year') +
       featureBtn('✧', '맞춤 개운법', '오늘의 처방', 'gaewun') +
       featureBtn('♡', '궁합·택일', '인연과 길일', 'compat') +
       '</div></section>';
@@ -273,11 +297,22 @@
     if (f.score >= 45) return '기운이 흐트러지기 쉬운 하루, 무리하지 마세요';
     return '쉬어 가는 게 이로운 하루, 확인과 정리에 집중';
   }
-  function yearLabel() { return new Date().getFullYear() + ' / ' + (new Date().getFullYear() + 1); }
+  function yearLabel() {
+    var y = defaultFortuneYear(), g = yearGanZhi(y);
+    return y + ' ' + g.ko + '년 · 한 달 먼저';
+  }
 
-  function featureBtn(icon, title, sub, screen) {
-    return '<button class="feature" data-act="go" data-screen="' + screen + '" style="text-align:left">' +
+  function featureBtn(icon, title, sub, screen, tab) {
+    return '<button class="feature" data-act="go" data-screen="' + screen + '"' + (tab ? ' data-sub="' + tab + '"' : '') + ' style="text-align:left">' +
       '<div class="fi">' + icon + '</div><strong>' + title + '</strong><span>' + sub + '</span></button>';
+  }
+
+  /* 9월 이후에만 다음 해 신년운세 배너를 띄운다 (입춘 전 한 달 먼저 대비 콘셉트) */
+  function newYearPromo() {
+    var d = new Date();
+    if (d.getMonth() < 8) return null;
+    var y = d.getFullYear() + 1;
+    return { year: y, g: yearGanZhi(y) };
   }
 
   function profileRow(p) {
@@ -308,7 +343,7 @@
       '</div></section>';
     html += '<section class="section"><div class="feature-grid">' +
       '<div class="feature"><div class="fi">☰</div><strong>정통사주</strong><span>원국·십성·12운성·신살·대운</span></div>' +
-      '<div class="feature"><div class="fi">✦</div><strong>신년운세</strong><span>2026 병오년 월별 흐름</span></div>' +
+      '<div class="feature"><div class="fi">✦</div><strong>신년운세</strong><span>2027 정미년 월별 흐름</span></div>' +
       '<div class="feature"><div class="fi">✧</div><strong>맞춤 개운법</strong><span>용신 기반 5대 처방</span></div>' +
       '<div class="feature"><div class="fi">♡</div><strong>궁합·택일</strong><span>인연 분석과 길일 Top 5</span></div>' +
       '</div></section>';
@@ -428,7 +463,7 @@
         kv('일간', S.GAN[a.dayStem] + ' ' + S.ELEM[a.dayElem] + ' (' + S.GAN_KO[a.dayStem] + ')') +
         kv('신강/신약', a.strength.level + ' · ' + a.strength.ratio + '점 (월령 ' + a.strength.deukryeong + ')') +
         kv('격국', a.gyeok.name + ' · 월지 본기 ' + a.gyeok.mainSipsung) +
-        kv('용신', S.ELEM[a.yong.yongsin] + ' — ' + I.YONGSIN_STRATEGY[a.yong.yongsin].split('—')[0]) +
+        kv('용신', I.YONGSIN_STRATEGY[a.yong.yongsin].split(' · ')[0]) +
         kv('희신 / 기신', S.ELEM[a.yong.huisin] + ' / ' + S.ELEM[a.yong.gisin]) +
         kv('계절', a.yong.season.name + ' · ' + a.yong.season.mood) +
         '</div></section>';
@@ -553,7 +588,7 @@
     if (!p) return screenOnboarding();
     var a = analyze(p);
     var html = '';
-    html += '<section class="section"><p class="eyebrow">운세</p>' +
+    html += '<section class="section"><p class="eyebrow">' + (state.fortuneTab === 'year' ? '신년운세' : '운세') + '</p>' +
       '<h1 style="font-size:22px;margin:5px 0 12px">' + esc(p.name || '당신') + '의 흐름</h1>' +
       '<div class="seg" data-seg="fortuneTab" style="max-width:320px">' +
       '<button data-val="today" class="' + (state.fortuneTab === 'today' ? 'on' : '') + '">오늘의 운세</button>' +
@@ -587,7 +622,7 @@
       kv('컬러', f.lucky.colors.join(' · ')) +
       kv('숫자', f.lucky.numbers.join(' · ')) +
       kv('방위', f.lucky.directions.join(' · ')) +
-      kv('기운', S.ELEM[f.lucky.elem] + ' — ' + I.YONGSIN_STRATEGY[f.lucky.elem].split('—')[1]) +
+      kv('기운', I.YONGSIN_STRATEGY[f.lucky.elem].split(' · ')[0]) +
       kv('피할 시간', f.avoidHour) +
       '</div>' +
       '<p class="tiny dim" style="margin-top:10px">피할 시간은 오늘 일진과 충하는 시진입니다. 이 시간대의 중요한 통화·결제는 미루는 편이 좋습니다.</p></section>';
@@ -605,9 +640,17 @@
     var nowY = new Date().getFullYear();
     var years = [];
     for (var y = nowY - 1; y <= nowY + 3; y++) years.push(y);
-    if (years.indexOf(state.year) < 0) state.year = nowY;
+    if (years.indexOf(state.year) < 0) state.year = defaultFortuneYear();
     var yf = I.yearFortune(a, state.year);
     var html = '';
+
+    /* 한 달 먼저 대비: 다음 해 신년운세를 볼 때 입춘 기준을 짚어 준다 */
+    if (state.year === nowY + 1) {
+      var g = yearGanZhi(state.year);
+      html += '<section class="card promo-note" style="margin-bottom:14px">' +
+        '<div class="promo-note-top"><span class="promo-tag">한 달 먼저</span><span class="tiny dim">' + state.year + ' ' + g.ko + '년</span></div>' +
+        '<p class="small" style="color:var(--text-2);line-height:1.85;margin:8px 0 0">사주에서 ' + state.year + ' ' + g.ko + '년은 1월 1일이 아니라 <b class="gold-text">입춘(' + state.year + '년 2월 4일 10시 46분)</b>부터 시작됩니다. 연말에 미리 흐름을 보고, 1월부터 한 달 먼저 준비해 두면 좋은 달을 놓치지 않습니다.</p></section>';
+    }
 
     html += '<div class="form-row" style="margin-bottom:14px"><select class="select" id="yearSelect" aria-label="연도 선택">' +
       years.map(function (y) {
@@ -652,7 +695,7 @@
           '<span class="v tiny">' + s.sipsung + ' · ' + s.twelve + '</span></div>';
       }).join('') + '</div></section>';
 
-    if (state.year !== nowY) html += '<p class="tiny dim center" style="margin-top:-8px">' + state.year + '년은 올해(' + nowY + ')가 아닌 해입니다. 참고용으로 보세요.</p>';
+    if (state.year < nowY) html += '<p class="tiny dim center" style="margin-top:-8px">' + state.year + '년은 지난해 운세입니다. 참고용으로 보세요.</p>';
     return html;
   }
 
@@ -684,7 +727,7 @@
       '<div class="badges" style="margin-bottom:12px"><span class="badge red">덜어낼 기운 · ' + gs.drainName + '</span>' +
       '<span class="badge green">희신 · ' + gs.heeName + '</span>' +
       '<span class="badge">과다 · ' + gs.excessName + ' ' + gs.excessPct + '%</span></div>' +
-      '<p class="small" style="color:var(--text-2);line-height:1.8">' + I.YONGSIN_STRATEGY[gs.fill].split('—')[1].trim() + '</p>' +
+      '<p class="small" style="color:var(--text-2);line-height:1.8">' + I.YONGSIN_STRATEGY[gs.fill].split(' · ')[1].trim() + '</p>' +
       '<p class="tiny" style="color:var(--gold-2);line-height:1.7;margin-top:8px">' + gs.oneLiner + '</p>' +
       '<div class="divider"></div>' +
       gs.reasons.map(function (r) { return '<p class="tiny" style="color:var(--text-3);line-height:1.7;margin-bottom:6px">· ' + r + '</p>'; }).join('') +
@@ -938,6 +981,7 @@
       html = '<div class="card"><div class="card-title">오류</div><p class="small muted">화면을 그리는 중 문제가 발생했습니다: ' + esc(e.message) + '</p>' +
         '<p class="tiny dim">입력값(특히 음력·윤달 날짜)을 확인해 주세요.</p><button class="btn sm" data-act="go" data-screen="vault">저장함으로</button></div>';
     }
+    view.className = 'view screen-' + state.screen;
     view.innerHTML = html;
     updateChrome();
     if (state.screen === 'gaewun') {
@@ -1138,7 +1182,7 @@
     if (!cardBlob || !navigator.canShare) { toast('이 브라우저에서는 공유를 지원하지 않습니다. 이미지를 길게 눌러 저장하세요.'); return; }
     var file = new File([cardBlob], 'gaewunrok-' + todayKey() + '.png', { type: 'image/png' });
     if (!navigator.canShare({ files: [file] })) { toast('이 브라우저에서는 이미지 공유를 지원하지 않습니다.'); return; }
-    navigator.share({ files: [file], title: '개운록 — 내 사주 카드', text: '개운록 · 정통 만세력 사주' }).catch(function () { });
+    navigator.share({ files: [file], title: '개운록 · 내 사주 카드', text: '개운록 · 정통 만세력 사주' }).catch(function () { });
   }
 
   function roundRect(ctx, x, y, w, h, r) {
@@ -1190,7 +1234,7 @@
     ev.preventDefault();
 
     switch (act) {
-      case 'go': go(t.dataset.screen); break;
+      case 'go': go(t.dataset.screen, t.dataset.sub); break;
       case 'toggleAdv': {
         var box = document.getElementById('advBox');
         if (box) box.classList.toggle('open');

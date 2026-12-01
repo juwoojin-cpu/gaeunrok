@@ -1,5 +1,5 @@
 /* ==========================================================================
- * gaewunEngine.js — 맞춤 개운법(開運法) 엔진
+ * gaewunEngine.js · 맞춤 개운법(開運法) 엔진
  * --------------------------------------------------------------------------
  *  용신·희신·기신, 부족/과다 오행, 조후(한난조습), 충살·신살을 근거로
  *  "그래서 오늘 무엇을 바꾸면 운이 트이는가"를 5개 영역으로 처방한다.
@@ -125,7 +125,7 @@
     if (a.element.missing.length) {
       reasons.push('원국에 ' + a.element.missing.map(function (e) { return S().ELEM[e]; }).join('·') + ' 기운이 거의 없습니다.');
     }
-    reasons.push('신강도 ' + a.strength.ratio + '(' + a.strength.level + ') — ' + y.notes[0] + '.');
+    reasons.push('신강도 ' + a.strength.ratio + '(' + a.strength.level + ') · ' + y.notes[0] + '.');
     if (y.notes[1]) reasons.push(y.notes[1] + '.');
     reasons.push('가장 강한 오행은 ' + S().ELEM[a.element.max] + ' ' + a.element.pct[a.element.max] + '%로, 이 기운이 넘치면 판단이 한쪽으로 쏠립니다.');
     return {
@@ -136,7 +136,7 @@
       lacking: a.element.min, lackingName: S().ELEM[a.element.min], lackingPct: a.element.pct[a.element.min],
       reasons: reasons,
       headline: S().ELEM[fill] + ' 기운을 채우고 ' + S().ELEM[drain] + ' 기운을 덜어내는 것이 지금의 개운 방향입니다.',
-      oneLiner: ELEM_DATA[fill].direction + ' 방향, ' + ELEM_DATA[fill].colors[0] + ' 색, ' + ELEM_DATA[fill].taste + ' — 이 세 가지가 오늘의 축입니다.'
+      oneLiner: ELEM_DATA[fill].direction + ' 방향, ' + ELEM_DATA[fill].colors[0] + ' 색, ' + ELEM_DATA[fill].taste + ' · 이 세 가지가 오늘의 축입니다.'
     };
   }
 
@@ -153,7 +153,7 @@
       lead: '용신 ' + fillD.name + ' 기운이 살아나는 시간대에 중요한 일을 배치하십시오.',
       items: [
         { label: '기상', text: '평소보다 20분 일찍 일어나 창문을 열고 ' + fillD.direction + ' 쪽을 바라보며 세 번 깊게 호흡하십시오. 하루의 첫 5분이 그날의 기운 방향을 정합니다.' },
-        { label: '집중 골든타임', text: hour.range + '(' + hour.label + ') — ' + hour.why + '라 집중과 판단이 가장 잘 되는 시간입니다. 가장 중요한 결정·계약·통화를 이 안에 넣으십시오.' },
+        { label: '집중 골든타임', text: hour.range + '(' + hour.label + ') · ' + hour.why + '라 집중과 판단이 가장 잘 되는 시간입니다. 가장 중요한 결정·계약·통화를 이 안에 넣으십시오.' },
         { label: '운동', text: fillD.exercise + '. 주 3회, 25분 이상이면 충분합니다. 무리한 고강도보다 꾸준함이 이 사주에는 훨씬 효과적입니다.' },
         { label: '수면', text: '자는 시간을 일정하게 유지하는 것이 이 사주의 핵심 개운법입니다. 잠들기 30분 전에는 화면을 내려놓고, 방 온도를 약간 서늘하게 두십시오.' },
         { label: '호흡법', text: '4초 들이마시고 6초 내쉬기를 10회. 불안하거나 결정이 안 될 때 이 호흡을 먼저 하면 판단이 정리됩니다.' },
@@ -167,9 +167,9 @@
       lead: '옷은 하루 종일 몸에 닿는 기운입니다. ' + fillD.name + ' 색을 기본으로 두고 ' + heeD.name + ' 색을 포인트로 쓰십시오.',
       palette: { main: fillD.colors.concat(heeD.colors), mainHex: fillD.hex.concat(heeD.hex), avoid: drainD.colors.concat(drainD.avoidColors) },
       items: [
-        { label: '기본 컬러', text: fillD.colors.join(' · ') + ' — 상의나 가방처럼 몸의 중심에 가까운 곳에 배치하십시오.' },
-        { label: '포인트 컬러', text: heeD.colors.join(' · ') + ' — 신발·액세서리·손 소품처럼 작게 반복하십시오.' },
-        { label: '피할 컬러', text: drainD.colors.join(' · ') + ' — 이 색은 기신(' + drainD.name + ')을 키웁니다. 전신을 이 색으로 맞추는 날은 중요한 약속을 피하십시오.' },
+        { label: '기본 컬러', text: fillD.colors.join(' · ') + ' · 상의나 가방처럼 몸의 중심에 가까운 곳에 배치하십시오.' },
+        { label: '포인트 컬러', text: heeD.colors.join(' · ') + ' · 신발·액세서리·손 소품처럼 작게 반복하십시오.' },
+        { label: '피할 컬러', text: drainD.colors.join(' · ') + ' · 이 색은 기신(' + drainD.name + ')을 키웁니다. 전신을 이 색으로 맞추는 날은 중요한 약속을 피하십시오.' },
         { label: '소재', text: fillD.materials.join(', ') + ' 소재가 기운을 보강합니다. 합성 소재보다 자연 소재가 오래갑니다.' },
         { label: '매일 루틴', text: '외출 전 거울을 볼 때 "오늘 내 기운은 ' + fillD.name + '"이라고 한 번 말해 보십시오. 말이 기운을 실제로 끌어옵니다.' }
       ]
@@ -193,7 +193,7 @@
       key: 'food', icon: '🍵', title: '식단·취미·멘탈',
       lead: '몸의 맛과 감정의 결이 곧 기운입니다. ' + fillD.taste + '을 기본으로, ' + heeD.taste + '을 곁들이십시오.',
       items: [
-        { label: '보충 맛', text: fillD.taste + ' — 음식으로는 ' + fillD.foods.slice(0, 4).join(', ') + '가 좋습니다.' },
+        { label: '보충 맛', text: fillD.taste + ' · 음식으로는 ' + fillD.foods.slice(0, 4).join(', ') + '가 좋습니다.' },
         { label: '음료', text: fillD.drinks.join(' · ') + '. 하루 물 섭취는 1.5L 이상으로 유지하십시오.' },
         { label: '피할 음식', text: drainD.name + ' 기운을 키우는 ' + drainD.foods.slice(0, 3).join(', ') + '의 과다 섭취와 늦은 밤의 단 음식입니다.' },
         { label: '취미', text: fillD.hobby + '. 주 1회, 결과물이 남는 취미를 고르면 성취감이 기운을 밀어 올립니다.' },
@@ -242,7 +242,7 @@
     people: [
       '{animal}띠 또는 {fillName} 기운의 사람에게 먼저 연락하기',
       '고마운 사람 한 명에게 짧게 인사 보내기',
-      '오늘의 서운함 48시간 규칙 — 한 문장으로 말해 두기'
+      '오늘의 서운함 48시간 규칙 · 한 문장으로 말해 두기'
     ]
   };
 
@@ -271,7 +271,7 @@
     }
     /* 날짜별 고정 1개는 오늘의 핵심 미션 */
     out[0].core = true;
-    out[0].text = fill('{dir} 방향으로 10분 걷기 — 오늘의 핵심 개운');
+    out[0].text = fill('{dir} 방향으로 10분 걷기 · 오늘의 핵심 개운');
     return { items: out, focus: focus, date: date };
   }
 
@@ -281,9 +281,9 @@
     var d = ELEM_DATA[sm.fill];
     var out = [];
     var hourOf = ELEM_HOUR[sm.fill];
-    out.push({ label: '최고 길시', value: hourOf.range, why: hourOf.why + ' — 용신 ' + d.name });
+    out.push({ label: '최고 길시', value: hourOf.range, why: hourOf.why + ' · 용신 ' + d.name });
     var heeHour = ELEM_HOUR[a.yong.huisin];
-    out.push({ label: '보조 길시', value: heeHour.range, why: heeHour.why + ' — 희신 기운' });
+    out.push({ label: '보조 길시', value: heeHour.range, why: heeHour.why + ' · 희신 기운' });
     return out;
   }
 
@@ -317,7 +317,7 @@
   }
 
   /* ==========================================================================
-   * 항목별 실전 개운법 (Rx) — 「무엇을 하고 · 어떤 마음을 갖고 · 무엇을 지닐까」
+   * 항목별 실전 개운법 (Rx) · 「무엇을 하고 · 어떤 마음을 갖고 · 무엇을 지닐까」
    * --------------------------------------------------------------------------
    *  재물 · 직장/사업 · 연애/결혼 · 건강/액땜 · 문서/이사/관재 · 공부/시험
    *  + 신살(백호·양인·괴강·역마·도화·귀문·공망 등) 맞춤 액땜
@@ -327,11 +327,11 @@
   var GWIMUN_PAIRS = [[0, 9], [1, 6], [2, 7], [3, 8], [4, 11], [5, 10]];
 
   var ELEM_STONE = {
-    0: { name: '그린 제이드(경옥)', kw: '제이드 팔찌', why: '목 기운의 돌 — 성장과 인연을 열어 주는 색' },
-    1: { name: '카넬리안·루비', kw: '카넬리안 팔찌', why: '화 기운의 돌 — 의욕과 존재감을 올림' },
-    2: { name: '황수정(시트린)', kw: '황수정 팔찌', why: '토 기운의 돌 — 재물과 안정을 붙잡는 대표 개운석' },
-    3: { name: '백수정·실버', kw: '백수정 팔찌', why: '금 기운의 돌 — 잡생각을 정리하고 결단을 돕습니다' },
-    4: { name: '라피스라줄리·청금석', kw: '청금석 팔찌', why: '수 기운의 돌 — 흐름과 지혜, 말의 신뢰를 지킵니다' }
+    0: { name: '그린 제이드(경옥)', kw: '제이드 팔찌', why: '목 기운의 돌 · 성장과 인연을 열어 주는 색' },
+    1: { name: '카넬리안·루비', kw: '카넬리안 팔찌', why: '화 기운의 돌 · 의욕과 존재감을 올림' },
+    2: { name: '황수정(시트린)', kw: '황수정 팔찌', why: '토 기운의 돌 · 재물과 안정을 붙잡는 대표 개운석' },
+    3: { name: '백수정·실버', kw: '백수정 팔찌', why: '금 기운의 돌 · 잡생각을 정리하고 결단을 돕습니다' },
+    4: { name: '라피스라줄리·청금석', kw: '청금석 팔찌', why: '수 기운의 돌 · 흐름과 지혜, 말의 신뢰를 지킵니다' }
   };
 
   var ELEM_PERFUME = {
@@ -448,7 +448,7 @@
       .replace(/\{year\}/g, c.thisYear);
   }
 
-  /* 받침에 맞춘 조사 — '수'를 / '목'을 */
+  /* 받침에 맞춘 조사 · '수'를 / '목'을 */
   function josa(word, withBatchim, withoutBatchim) {
     var w = String(word);
     var ch = w.charCodeAt(w.length - 1);
@@ -516,8 +516,8 @@
       tag: '재성 ' + rc + '개', lead: lead,
       basis: [
         '재성 ' + rc + '개 · ' + c.strength + '(' + c.ratio + ') · ' + c.gyeok,
-        '용신 ' + c.fillName + ' — ' + c.fillDir + ' 방향과 ' + c.fillColor + ' 색이 재물의 통로',
-        c.syText + ' ' + c.relText + (c.chung ? ' — 충이 걸린 해라 큰 지출·이동 전 확인이 필요' : '')
+        '용신 ' + c.fillName + ' · ' + c.fillDir + ' 방향과 ' + c.fillColor + ' 색이 재물의 통로',
+        c.syText + ' ' + c.relText + (c.chung ? ' · 충이 걸린 해라 큰 지출·이동 전 확인이 필요' : '')
       ],
       act: act, mind: mind, carry: carry
     }, c);
@@ -569,8 +569,8 @@
       tag: '관성 ' + gwan + ' · 식상 ' + sik, lead: lead,
       basis: [
         '관성 ' + gwan + '개 · 식상 ' + sik + '개 · 비겁 ' + (c.counts['비겁'] || 0) + '개',
-        '격국 ' + c.gyeok + ' — ' + (c.strong ? '내 힘으로 밀어붙이는 방식' : '사람과 조직을 통해 커지는 방식') + '이 맞습니다',
-        c.syText + ' ' + c.relText + (c.hyeong ? ' — 형이 걸린 해라 직장 내 서류·평판 관리가 중요' : '')
+        '격국 ' + c.gyeok + ' · ' + (c.strong ? '내 힘으로 밀어붙이는 방식' : '사람과 조직을 통해 커지는 방식') + '이 맞습니다',
+        c.syText + ' ' + c.relText + (c.hyeong ? ' · 형이 걸린 해라 직장 내 서류·평판 관리가 중요' : '')
       ],
       act: act, mind: mind, carry: carry
     }, c);
@@ -623,8 +623,8 @@
       lead: lead,
       basis: [
         '관성 ' + (c.counts['관성'] || 0) + '개 · 식상 ' + (c.counts['식상'] || 0) + '개 · 재성 ' + (c.counts['재성'] || 0) + '개',
-        dohwa ? '도화살 — 끌림은 강하나 선택을 정리해야 오래갑니다' : '도화는 없으나 ' + c.fillName + ' 기운으로 인연을 여는 구조',
-        c.syText + ' ' + c.relText + (c.hap && c.chung ? ' — 합과 충이 함께 오는 해라 인연이 들어와도 선을 분명히 하십시오' : c.hap ? ' — 합이 드는 해라 인연·약속이 이어지기 좋습니다' : '')
+        dohwa ? '도화살 · 끌림은 강하나 선택을 정리해야 오래갑니다' : '도화는 없으나 ' + c.fillName + ' 기운으로 인연을 여는 구조',
+        c.syText + ' ' + c.relText + (c.hap && c.chung ? ' · 합과 충이 함께 오는 해라 인연이 들어와도 선을 분명히 하십시오' : c.hap ? ' · 합이 드는 해라 인연·약속이 이어지기 좋습니다' : '')
       ],
       act: act, mind: mind, carry: carry
     }, c);
@@ -677,7 +677,7 @@
       basis: [
         '일간 ' + c.dayHanja + '(' + c.dayElemName + ') · ' + c.strength + ' · 과다 ' + c.excessName + ' ' + c.excessPct + '%',
         (c.baekho ? '백호살 ' : '') + (c.yangin ? '양인 ' : '') + (c.hyeonchim ? '현침살 ' : '') + (c.chung || c.hyeong ? '세운 ' + c.relText : '') || '원국에 강한 살은 없습니다',
-        c.syText + ' ' + c.relText + ' — ' + (c.chung ? '충의 해라 이동·수술·교통에 특히 주의' : '큰 충은 없으나 몸의 순환을 비워 두십시오')
+        c.syText + ' ' + c.relText + ' · ' + (c.chung ? '충의 해라 이동·수술·교통에 특히 주의' : '큰 충은 없으나 몸의 순환을 비워 두십시오')
       ],
       act: act, mind: mind, carry: carry
     }, c);
@@ -728,7 +728,7 @@
       lead: lead,
       basis: [
         '관성 ' + (c.counts['관성'] || 0) + '개 · 인성 ' + (c.counts['인성'] || 0) + '개',
-        c.syText + ' ' + c.relText + ' — ' + (c.chung ? '충: 계약·이사의 변수' : c.hyeong ? '형: 서류·평판 마찰' : c.hae ? '해: 구설·배신 주의' : '문서상 큰 파도는 없음'),
+        c.syText + ' ' + c.relText + ' · ' + (c.chung ? '충: 계약·이사의 변수' : c.hyeong ? '형: 서류·평판 마찰' : c.hae ? '해: 구설·배신 주의' : '문서상 큰 파도는 없음'),
         '이사·이동의 길한 방향 ' + c.fillDir + ' · 피할 색 ' + c.giColor
       ],
       act: act, mind: mind, carry: carry
@@ -745,7 +745,7 @@
         : '공부의 기운은 만들어야 하는 구조입니다. 재능보다 자리와 시간을 정하는 쪽이 성적을 바꿉니다.');
 
     var act = [
-      { t: '책상 정리 — 왼쪽은 높게, 오른쪽은 낮게', w: '풍수에서 왼쪽은 청룡(움직이는 기운), 오른쪽은 백호(지키는 기운)입니다. 책·화분은 왼쪽에, 서류·컵은 오른쪽에 낮게. 책상 위를 매일 5분 정리하십시오.' },
+      { t: '책상 정리 · 왼쪽은 높게, 오른쪽은 낮게', w: '풍수에서 왼쪽은 청룡(움직이는 기운), 오른쪽은 백호(지키는 기운)입니다. 책·화분은 왼쪽에, 서류·컵은 오른쪽에 낮게. 책상 위를 매일 5분 정리하십시오.' },
       { t: '문창 방위에 앉기', w: '문창귀인의 방위는 동쪽·동남쪽입니다. 책상을 그쪽을 바라보게 두거나, 그 방향에 교재를 두십시오.' },
       { t: '새 펜·새 노트로 시작', w: '공부를 시작하는 날 새 필기구를 쓰는 것은 "배움의 그릇을 새로 여는" 액땜입니다. ' + c.fillColor + ' 계열이면 집중이 오래갑니다.' },
       { t: '시험 전 머리·손톱 정리', w: '시험 3일 전에 머리를 자르고 손톱을 정리하십시오. 당일 아침에 하면 오히려 기운이 들뜹니다.' },
@@ -780,7 +780,7 @@
       basis: [
         '인성 ' + in_ + '개 · 식상 ' + (c.counts['식상'] || 0) + '개' + (c.munchang ? ' · 문창귀인' : ''),
         '집중이 오래가는 시간 ' + ELEM_HOUR[c.fill].range,
-        c.syText + ' ' + c.relText + (c.hap ? ' — 합이 드는 해라 시험·자격에 유리' : c.chung ? ' — 충이 걸린 해라 시험 일정 변동에 대비하십시오' : '')
+        c.syText + ' ' + c.relText + (c.hap ? ' · 합이 드는 해라 시험·자격에 유리' : c.chung ? ' · 충이 걸린 해라 시험 일정 변동에 대비하십시오' : '')
       ],
       act: act, mind: mind, carry: carry
     }, c);
@@ -936,7 +936,7 @@
     present.forEach(function (k) {
       var d = SAL_RX[k]; if (!d) return;
       var where = k === '백호살' ? '원국' : (k === '귀문관살' ? '원국' : (k === '공망' ? c.gongmang.hit.join('·') : (c.salWhere[k] || '원국')));
-      basis.push(d.name + ' · ' + where + ' — ' + d.kind);
+      basis.push(d.name + ' · ' + where + ' · ' + d.kind);
       (d.act || []).forEach(function (it) { act.push({ t: d.name.replace(/\(.*\)/, '') + ' · ' + it.t, w: it.w }); });
       (d.mind || []).forEach(function (it) { mind.push({ t: it.t, w: it.w + ' (' + d.name.replace(/\(.*\)/, '') + ')' }); });
       (d.carry || []).forEach(function (it) { carry.push({ t: it.t, w: it.w }); });
@@ -996,7 +996,7 @@
       basis: [
         '용신 ' + c.fillName + ' · 희신 ' + c.heeName + ' · 기신 ' + c.giName,
         '오행 ' + S().ELEM.map(function (e, i) { return e + ' ' + a.element.pct[i] + '%'; }).join(' · '),
-        c.strong ? '신강 — 설기·제어가 개운' : (c.weak ? '신약 — 생조가 개운' : '중화 — 순환이 개운')
+        c.strong ? '신강 · 설기·제어가 개운' : (c.weak ? '신약 · 생조가 개운' : '중화 · 순환이 개운')
       ],
       act: act, mind: mind, carry: carry
     }, c);
