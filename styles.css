@@ -195,15 +195,30 @@ p:last-child{margin-bottom:0;}
 
 .feature-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
 .feature{
+  display:block;width:100%;text-align:left;-webkit-appearance:none;appearance:none;
   padding:13px 12px;border-radius:14px;border:1px solid var(--line-soft);
   background:rgba(255,255,255,.028);
+  transition:background .18s ease,border-color .18s ease,transform .12s ease;
 }
+.feature:active{transform:scale(.98);background:rgba(255,255,255,.06);border-color:var(--line);}
+.feature:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
 .feature .fi{font-size:16px;color:var(--gold);margin-bottom:6px;}
 .feature strong{display:block;font-size:13px;font-weight:600;margin-bottom:3px;}
 .feature span{font-size:11.5px;color:var(--text-3);line-height:1.5;}
 
+/* 사주 미입력 상태에서 메뉴를 눌렀을 때 입력 폼을 알려 주는 하이라이트 */
+.form-card.form-flash{border-color:var(--gold);animation:formFlash 1.6s ease-out 1;}
+@keyframes formFlash{
+  0%{box-shadow:0 0 0 0 rgba(217,181,107,.42);}
+  60%{box-shadow:0 0 0 6px rgba(217,181,107,.16);}
+  100%{box-shadow:0 0 0 10px rgba(217,181,107,0);}
+}
+.form-card:focus{outline:none;}
+.form-card .field-hint,.form-card .input.field-hint,.form-card .select.field-hint{border-color:var(--gold);box-shadow:0 0 0 3px rgba(217,181,107,.16);}
+
 /* ---------------- 폼 ---------------- */
 .form-card{padding:18px 16px 20px;}
+.form-card .input,.form-card .select{transition:border-color .18s ease,box-shadow .18s ease;}
 .form-row{margin-bottom:14px;}
 .form-row:last-child{margin-bottom:0;}
 .form-label{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--text-3);letter-spacing:.04em;margin-bottom:7px;}

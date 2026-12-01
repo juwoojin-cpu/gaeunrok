@@ -74,6 +74,41 @@
     toastTimer = setTimeout(function () { t.hidden = true; }, 2400);
   }
 
+  /* 목적격 조사: '정통사주를' / '맞춤 개운법을' */
+  function objParticle(word) {
+    var c = word.charCodeAt(word.length - 1);
+    if (c < 0xAC00 || c > 0xD7A3) return word + '을(를)';
+    return word + ((c - 0xAC00) % 28 ? '을' : '를');
+  }
+
+  /* 사주를 아직 입력하지 않은 상태에서 메뉴(온보딩 카드·탭바)를 누르면
+   * 같은 안내로 입력 폼까지 데려간다: 폼으로 스크롤, 첫 입력칸 하이라이트, 안내 토스트.
+   * 첫 입력칸에 직접 focus()를 주면 iOS에서 키보드가 올라와 안내 토스트를 가리므로
+   * 폼 카드에 포커스를 두고 입력칸에는 테두리 하이라이트만 준다(키보드는 사용자가 열 때). */
+  var TAB_GUIDE = { chart: '정통사주', fortune: '신년운세', gaewun: '맞춤 개운법', compat: '궁합·택일' };
+  var formFlashTimer;
+  function guideToForm(menuName) {
+    menuName = menuName || '이 메뉴';
+    toast('먼저 사주를 입력하면 ' + objParticle(menuName) + ' 바로 볼 수 있어요');
+    var card = document.querySelector('.form-card');
+    if (!card) return;
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    try { card.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); }
+    catch (e) { card.scrollIntoView(); }
+    card.classList.remove('form-flash');
+    void card.offsetWidth; /* 애니메이션 재시작 */
+    card.classList.add('form-flash');
+    if (!card.hasAttribute('tabindex')) card.setAttribute('tabindex', '-1');
+    try { card.focus({ preventScroll: true }); } catch (e2) { }
+    var first = card.querySelector('input[name="name"]') || card.querySelector('.input, select');
+    if (first) first.classList.add('field-hint');
+    clearTimeout(formFlashTimer);
+    formFlashTimer = setTimeout(function () {
+      card.classList.remove('form-flash');
+      if (first) first.classList.remove('field-hint');
+    }, 2200);
+  }
+
   function openSheet(html) {
     var s = document.getElementById('sheet'), b = document.getElementById('sheetBackdrop');
     s.innerHTML = '<div class="sheet-handle"></div>' + html;
@@ -303,7 +338,7 @@
   }
 
   function featureBtn(icon, title, sub, screen, tab) {
-    return '<button class="feature" data-act="go" data-screen="' + screen + '"' + (tab ? ' data-sub="' + tab + '"' : '') + ' style="text-align:left">' +
+    return '<button type="button" class="feature" data-act="go" data-screen="' + screen + '"' + (tab ? ' data-sub="' + tab + '"' : '') + '>' +
       '<div class="fi">' + icon + '</div><strong>' + title + '</strong><span>' + sub + '</span></button>';
   }
 
@@ -328,6 +363,12 @@
   }
 
   /* ---------------- 화면: 온보딩 + 사주 입력 ---------------- */
+  /* 온보딩 카드: 눌러도 되돌아오지 않게, 입력 폼으로 안내하는 버튼 */
+  function onboardCard(icon, title, sub) {
+    return '<button type="button" class="feature" data-act="onboardFeature" data-menu="' + title + '">' +
+      '<div class="fi">' + icon + '</div><strong>' + title + '</strong><span>' + sub + '</span></button>';
+  }
+
   function screenOnboarding() {
     var html = '';
     html += '<section class="hero">' +
@@ -341,11 +382,12 @@
       '<div class="section-head" style="margin-bottom:14px"><h2 class="section-title">사주 입력</h2><span class="section-sub">약 30초</span></div>' +
       formHtml({}) +
       '</div></section>';
+    /* 사주를 입력하기 전에는 각 메뉴를 열 수 없으므로, 누르면 입력 폼으로 안내한다 */
     html += '<section class="section"><div class="feature-grid">' +
-      '<div class="feature"><div class="fi">☰</div><strong>정통사주</strong><span>원국·십성·12운성·신살·대운</span></div>' +
-      '<div class="feature"><div class="fi">✦</div><strong>신년운세</strong><span>2027 정미년 월별 흐름</span></div>' +
-      '<div class="feature"><div class="fi">✧</div><strong>맞춤 개운법</strong><span>용신 기반 5대 처방</span></div>' +
-      '<div class="feature"><div class="fi">♡</div><strong>궁합·택일</strong><span>인연 분석과 길일 Top 5</span></div>' +
+      onboardCard('☰', '정통사주', '원국·십성·12운성·신살·대운') +
+      onboardCard('✦', '신년운세', '2027 정미년 월별 흐름') +
+      onboardCard('✧', '맞춤 개운법', '용신 기반 5대 처방') +
+      onboardCard('♡', '궁합·택일', '인연 분석과 길일 Top 5') +
       '</div></section>';
     html += '<p class="footer-note">입력한 정보는 이 기기(브라우저 저장소)에만 저장되며 외부로 전송되지 않습니다.<br>사주는 참고의 지혜이며, 결정은 언제나 당신의 몫입니다.</p>';
     return html;
@@ -1208,6 +1250,13 @@
     if (!t) return;
 
     if (t.classList && t.classList.contains('tab')) {
+      /* 사주 미입력 상태에서 결과 화면 탭을 누르면 카드와 똑같이 입력 폼으로 안내 */
+      var tabGuide = TAB_GUIDE[t.dataset.tab];
+      if (tabGuide && !currentProfile()) {
+        go('home');
+        setTimeout(function () { guideToForm(tabGuide); }, 80);
+        return;
+      }
       go(t.dataset.tab);
       return;
     }
@@ -1235,6 +1284,7 @@
 
     switch (act) {
       case 'go': go(t.dataset.screen, t.dataset.sub); break;
+      case 'onboardFeature': guideToForm(t.dataset.menu); break;
       case 'toggleAdv': {
         var box = document.getElementById('advBox');
         if (box) box.classList.toggle('open');
