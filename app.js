@@ -299,7 +299,7 @@
       '</div></section>';
     html += '<section class="section"><div class="card form-card">' +
       '<div class="section-head" style="margin-bottom:14px"><h2 class="section-title">사주 입력</h2><span class="section-sub">약 30초</span></div>' +
-      formHtml({ name: '본인', gender: 'female', calendar: 'solar', year: 1996, month: 3, day: 4, leap: false, hour: 8, minute: 30, timeUnknown: false, hourRule: 'jo', longitudeAdjust: true }) +
+      formHtml({}) +
       '</div></section>';
     html += '<section class="section"><div class="feature-grid">' +
       '<div class="feature"><div class="fi">☰</div><strong>정통사주</strong><span>원국·십성·12운성·신살·대운</span></div>' +
@@ -316,9 +316,9 @@
   function formHtml(p) {
     p = p || {};
     var nowY = new Date().getFullYear();
-    var years = '';
+    var years = opt('', '선택', p.year != null ? p.year : '');
     for (var y = 1900; y <= 2050; y++) years += opt(y, y + '년', p.year);
-    var months = '', days = '';
+    var months = opt('', '선택', p.month != null ? p.month : ''), days = opt('', '선택', p.day != null ? p.day : '');
     for (var m = 1; m <= 12; m++) months += opt(m, m + '월', p.month);
     for (var d = 1; d <= 31; d++) days += opt(d, d + '일', p.day);
     var hours = '', mins = '';
@@ -328,11 +328,11 @@
 
     return '<form id="sajuForm" autocomplete="off">' +
       '<div class="form-row"><div class="form-label"><span>이름 · 별칭</span><span>선택</span></div>' +
-      '<input class="input" name="name" type="text" maxlength="20" placeholder="예: 본인, 엄마, 지민" value="' + esc(p.name || '') + '"></div>' +
+      '<input class="input" name="name" type="text" maxlength="20" placeholder="예: 홍길동 (선택)" value="' + esc(p.name || '') + '"></div>' +
 
       '<div class="form-row"><div class="form-label"><span>성별</span></div>' +
       '<div class="seg" data-seg="gender">' +
-      '<button type="button" data-val="female" class="' + (p.gender !== 'male' ? 'on' : '') + '">여성</button>' +
+      '<button type="button" data-val="female" class="' + (p.gender === 'female' ? 'on' : '') + '">여성</button>' +
       '<button type="button" data-val="male" class="' + (p.gender === 'male' ? 'on' : '') + '">남성</button>' +
       '</div></div>' +
 
@@ -709,7 +709,7 @@
         '<div class="btn-row"><button class="btn sm ghost" data-act="compatReset">다른 상대</button>' +
         (state.compatNew ? '<button class="btn sm" data-act="compatSave">프로필로 저장</button>' : '') + '</div>';
     } else if (state.compatId === '__new') {
-      html += formHtml(Object.assign({ name: '상대', gender: 'male', calendar: 'solar', year: 1990, month: 1, day: 1, hour: 12, minute: 0, hourRule: 'jo', longitudeAdjust: true }, state.compatDraft || {})) +
+      html += formHtml(Object.assign({ hourRule: 'jo', longitudeAdjust: true }, state.compatDraft || {})) +
         '<p class="tiny dim" style="margin-top:8px">입력한 상대는 저장하지 않으면 이 화면에서만 계산됩니다.</p>';
     } else if (others.length) {
       html += '<div class="pill-row">' + others.map(function (o) {
@@ -867,7 +867,7 @@
       switch (state.screen) {
         case 'home': html = screenHome(); break;
         case 'new': html = '<section class="section"><p class="eyebrow">새 사주</p><h1 style="font-size:22px;margin:5px 0 12px">사주 입력</h1></section><div class="card form-card">' +
-          formHtml({ name: '', gender: 'female', calendar: 'solar', year: 1996, month: 1, day: 1, hour: 12, minute: 0, hourRule: 'jo', longitudeAdjust: true }) + '</div>'; break;
+          formHtml({}) + '</div>'; break;
         case 'edit': {
           var ep = db.profiles.filter(function (x) { return x.id === state.editId; })[0];
           html = ep ? '<section class="section"><p class="eyebrow">프로필 수정</p><h1 style="font-size:22px;margin:5px 0 12px">' + esc(ep.name || '') + '</h1></section><div class="card form-card">' + formHtml(ep) + '</div>'
@@ -902,7 +902,7 @@
     var f = document.getElementById('sajuForm');
     if (!f) return;
     formState = {
-      gender: f.querySelector('[data-seg="gender"] .on') ? f.querySelector('[data-seg="gender"] .on').dataset.val : 'female',
+      gender: f.querySelector('[data-seg="gender"] .on') ? f.querySelector('[data-seg="gender"] .on').dataset.val : '',
       calendar: f.querySelector('[data-seg="calendar"] .on') ? f.querySelector('[data-seg="calendar"] .on').dataset.val : 'solar',
       hourRule: f.querySelector('[data-seg="hourRule"] .on') ? f.querySelector('[data-seg="hourRule"] .on').dataset.val : 'jo'
     };
@@ -917,7 +917,7 @@
     var timeUnknown = hourVal === '' || hourVal === null;
     return {
       name: String(fd.get('name') || '').trim(),
-      gender: formState.gender || 'female',
+      gender: formState.gender || '',
       calendar: formState.calendar || 'solar',
       leap: !!fd.get('leap'),
       year: parseInt(fd.get('year'), 10),
@@ -932,7 +932,8 @@
   }
 
   function validateProfile(p) {
-    if (!p.year || !p.month || !p.day) return '생년월일을 확인해 주세요.';
+    if (p.gender !== 'male' && p.gender !== 'female') return '성별을 선택해 주세요.';
+    if (!p.year || !p.month || !p.day) return '생년월일(연·월·일)을 선택해 주세요.';
     try {
       if (p.calendar === 'lunar') {
         var sol = S.lunarToSolar(p.year, p.month, p.day, p.leap);
