@@ -4,7 +4,7 @@
  *  - 정적 자산(css/js/vendor/icons)은 stale-while-revalidate.
  *  - 새 버전이 활성화되면 이전 캐시를 모두 지운다.
  */
-const VERSION = 'gaewunrok-v1.1.0-2026-12-01';
+const VERSION = 'gaewunrok-v1.2.0-2026-12-01';
 const PRECACHE = [
   './',
   './index.html',

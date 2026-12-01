@@ -19,10 +19,13 @@
     try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; }
   }
 
+  var savedSettings = lsGet(K.settings, {});
+  /* 이전 버전에 저장된 AI 키·중계 서버 값은 더 이상 쓰지 않으므로 기기에서 지운다 */
+  ['provider', 'apiKey', 'relayUrl', 'model'].forEach(function (k) { delete savedSettings[k]; });
   var db = {
     profiles: lsGet(K.profiles, []),
     current: lsGet(K.current, null),
-    settings: Object.assign({ provider: 'gemini', apiKey: '', relayUrl: '', model: '', adsenseClient: '', adsenseSlot: '', coupangId: '', houseAd: true }, lsGet(K.settings, {}))
+    settings: Object.assign({ adsenseClient: '', adsenseSlot: '', coupangId: '', houseAd: true }, savedSettings)
   };
 
   function saveProfiles() { lsSet(K.profiles, db.profiles); }
@@ -168,7 +171,7 @@
   var state = {
     screen: 'home', chartTab: 'wonguk', fortuneTab: 'today', year: new Date().getFullYear(),
     compatMode: 'compat', compatId: null, compatNew: null, taekilPurpose: 'contract',
-    monthSel: null, aiText: null
+    monthSel: null, rxFilter: 'all'
   };
 
   var TABS = ['chart', 'fortune', 'gaewun', 'compat', 'vault'];
@@ -458,10 +461,11 @@
         }).join('') + '</div></section>';
     }
 
-    html += '<section class="card" style="margin-top:12px"><div class="card-title"><span class="ico">✦</span>AI 심층 풀이</div>' +
-      '<p class="small muted">설정에 Gemini·OpenAI 키나 중계 서버 주소를 넣으면 이 원국을 바탕으로 더 깊은 상담을 받을 수 있습니다. 키가 없어도 위 풀이는 모두 이 기기에서 계산됩니다.</p>' +
-      '<div class="btn-row" style="margin-top:10px"><button class="btn sm" data-act="aiRead">AI에게 더 묻기</button>' +
-      '<button class="btn sm ghost" data-act="saveCard">결과 카드 저장</button></div></section>';
+    html += rxSection(a);
+
+    html += '<section class="card" style="margin-top:12px"><div class="card-title"><span class="ico">✦</span>결과 카드</div>' +
+      '<p class="small muted">내 사주와 개운 처방을 1080×1350 이미지로 저장합니다. 인스타그램·스토리에 그대로 올릴 수 있는 비율입니다.</p>' +
+      '<div class="btn-row" style="margin-top:10px"><button class="btn sm" data-act="saveCard">결과 카드 저장</button></div></section>';
 
     return html;
   }
@@ -485,6 +489,46 @@
     }
     if (sec.advice) html += '<p class="note" style="margin-top:14px">' + sec.advice + '</p>';
     return html + '</section>';
+  }
+
+  /* ---------------- 항목별 실전 개운법 (처방) ---------------- */
+  function rxSection(a) {
+    var groups = G.prescriptions(a);
+    var filt = state.rxFilter || 'all';
+    var total = groups.reduce(function (n, g) { return n + g.act.length + g.mind.length + g.carry.length; }, 0);
+    var html = '<section class="section rx-section">' +
+      '<div class="section-head"><h2 class="section-title">항목별 실전 개운법</h2><span class="section-sub">' + total + '가지 처방</span></div>' +
+      '<p class="rx-intro">항목마다 <b>① 해야 할 행동</b> · <b>② 가져야 할 마음</b> · <b>③ 지니고 둘 것</b>으로 나눴습니다. 내 사주에 걸린 살과 용신·오행에 맞춰 자동으로 골랐고, 항목을 누르면 그대로 펼쳐집니다.</p>' +
+      '<div class="rx-filter">' +
+      '<button class="pill' + (filt === 'all' ? ' on' : '') + '" data-act="rxFilter" data-val="all">전체</button>' +
+      groups.map(function (g) {
+        return '<button class="pill' + (filt === g.key ? ' on' : '') + '" data-act="rxFilter" data-val="' + g.key + '">' + g.icon + ' ' + g.title + '</button>';
+      }).join('') + '</div>';
+
+    groups.forEach(function (g, i) {
+      var show = filt === 'all' || filt === g.key;
+      var open = show && (filt !== 'all' || i === 0);
+      html += '<div class="acc rx-group' + (open ? ' open' : '') + '" data-rx-group="' + g.key + '"' + (show ? '' : ' style="display:none"') + '>' +
+        '<button class="acc-head" data-act="acc"><span class="ai">' + g.icon + '</span><span class="at">' + g.title + '</span>' +
+        '<span class="rx-tag">' + g.tag + '</span><span class="ar">⌄</span></button>' +
+        '<p class="acc-lead">' + g.lead + '</p>' +
+        '<div class="acc-body">' +
+        (g.basis && g.basis.filter(Boolean).length ? '<div class="rx-basis">' + g.basis.filter(Boolean).map(function (b) { return '<span>' + b + '</span>'; }).join('') + '</div>' : '') +
+        rxBlock('act', '①', '해야 할 행동', g.act) +
+        rxBlock('mind', '②', '가져야 할 마음', g.mind) +
+        rxBlock('carry', '③', '지니고 둘 것', g.carry) +
+        '</div></div>';
+    });
+    return html + '</section>';
+  }
+
+  function rxBlock(kind, num, label, items) {
+    if (!items || !items.length) return '';
+    return '<div class="rx-block ' + kind + '">' +
+      '<div class="rx-bhead"><span class="rx-num">' + num + '</span>' + label + '<span class="rx-len">' + items.length + '</span></div>' +
+      '<ul class="rx-list">' + items.map(function (it) {
+        return '<li><b>' + it.t + '</b><span>' + it.w + '</span></li>';
+      }).join('') + '</ul></div>';
   }
 
   /* ---------------- 화면: 운세 ---------------- */
@@ -645,6 +689,9 @@
     /* 길시 */
     html += '<section class="card"><div class="card-title"><span class="ico">◷</span>오늘의 길한 시간</div>' +
       '<div class="kv-list">' + lt.map(function (t) { return kv(t.label, t.value + ' · ' + t.why); }).join('') + '</div></section>';
+
+    /* 항목별 실전 개운법 */
+    html += rxSection(a);
 
     /* 5대 영역 */
     html += '<section class="section"><div class="section-head"><h2 class="section-title">5대 영역 처방</h2></div>';
@@ -810,19 +857,9 @@
         '<button class="btn block" data-act="saveCard" style="margin-top:10px">결과 카드 만들기</button></section>';
     }
 
-    html += '<section class="card"><div class="card-title"><span class="ico">✧</span>AI 심층 풀이</div>' +
-      '<p class="small dim">키를 넣으면 원국 데이터를 바탕으로 AI가 더 깊은 상담을 해 줍니다. 키는 이 기기에만 저장되고 서버로 보내지 않습니다(직접 호출).</p>' +
-      '<div class="form-row" style="margin-top:12px"><div class="form-label"><span>제공자</span></div>' +
-      '<div class="seg" data-seg="provider">' +
-      '<button data-val="gemini" class="' + (db.settings.provider === 'gemini' ? 'on' : '') + '">Gemini</button>' +
-      '<button data-val="openai" class="' + (db.settings.provider === 'openai' ? 'on' : '') + '">OpenAI</button>' +
-      '<button data-val="relay" class="' + (db.settings.provider === 'relay' ? 'on' : '') + '">중계 서버</button>' +
-      '</div></div>' +
-      '<div class="form-row"><div class="form-label"><span>API 키</span></div>' +
-      '<input class="input" type="password" id="setApiKey" placeholder="AIza... / sk-..." value="' + esc(db.settings.apiKey) + '"></div>' +
-      '<div class="form-row"><div class="form-label"><span>중계 서버 URL (선택)</span></div>' +
-      '<input class="input" type="url" id="setRelay" placeholder="https://내서버/api/reading" value="' + esc(db.settings.relayUrl) + '"></div>' +
-      '<button class="btn sm block" data-act="saveSettings">설정 저장</button></section>';
+    html += '<section class="card"><div class="card-title"><span class="ico">⚙</span>개인정보·설정</div>' +
+      '<p class="small muted">이 앱은 서버 없이 동작합니다. 입력한 사주와 저장된 기록은 이 기기 브라우저에만 남고 바깥으로 전송되지 않습니다.</p>' +
+      '<div class="kv-list" style="margin-top:10px">' + kv('계산·해석', '이 기기에서 처리') + kv('외부 전송', '없음') + kv('오프라인', '지원') + '</div></section>';
 
     html += '<section class="card"><div class="card-title"><span class="ico">◫</span>광고·제휴 설정</div>' +
       '<p class="tiny dim">비워 두면 광고가 나오지 않습니다. 값은 이 기기에만 저장됩니다.</p>' +
@@ -835,7 +872,7 @@
       '<button class="btn sm block" data-act="saveSettings">설정 저장</button></section>';
 
     html += '<section class="card"><div class="card-title"><span class="ico">ⓘ</span>앱 정보</div>' +
-      '<div class="kv-list">' + kv('앱', '개운록 開運錄 v1.0') + kv('만세력', '24절기 천문 계산 · 1900~2050') + kv('저장', '이 기기 브라우저(localStorage)') + '</div>' +
+      '<div class="kv-list">' + kv('앱', '개운록 開運錄 v1.2') + kv('만세력', '24절기 천문 계산 · 1900~2050') + kv('저장', '이 기기 브라우저(localStorage)') + '</div>' +
       '<p class="tiny dim" style="margin-top:10px">팔마(PALMA)와는 별개의 독립 앱입니다. 오프라인에서도 계산이 동작하며, 입력한 사주는 외부로 전송되지 않습니다.</p>' +
       '<button class="btn sm ghost" data-act="resetAll" style="margin-top:12px">모든 데이터 삭제</button></section>';
 
@@ -974,75 +1011,6 @@
     delete cache[p.id];
     toast(p.name ? p.name + ' 사주를 저장했습니다' : '사주를 저장했습니다');
     go(db.profiles.length > 1 ? 'chart' : 'chart');
-  }
-
-  /* ---------------- AI ---------------- */
-  function aiPrompt(a) {
-    var P = a.pillars;
-    return [
-      '너는 정통 명리학(자평명리)에 정통한 상담가다. 아래 만세력 계산 결과를 바탕으로 한국어로 깊이 있는 심층 풀이를 써라.',
-      '원국: ' + a.pillarText.year + ' ' + a.pillarText.month + ' ' + a.pillarText.day + ' ' + a.pillarText.hour,
-      '일간: ' + S.GAN[a.dayStem] + '(' + S.ELEM[a.dayElem] + '), 성별: ' + (a.input.gender === 'male' ? '남' : '여') + ', 계절: ' + a.yong.season.name,
-      '오행 분포: ' + S.ELEM.map(function (e, i) { return e + ' ' + a.element.pct[i] + '%'; }).join(', '),
-      '신강도: ' + a.strength.ratio + ' (' + a.strength.level + '), 격국: ' + a.gyeok.name,
-      '용신: ' + S.ELEM[a.yong.yongsin] + ', 희신: ' + S.ELEM[a.yong.huisin] + ', 기신: ' + S.ELEM[a.yong.gisin],
-      '십성 개수: ' + Object.keys(a.sipsungCounts).map(function (k) { return k + a.sipsungCounts[k]; }).join(', '),
-      '신살: ' + (a.sals.map(function (s) { return s.name; }).join(', ') || '없음'),
-      '현재 대운: ' + (function () { var age = Math.floor((Date.now() - a.birthEpoch) / 31557600000); var d = a.daewoon.duns.filter(function (x) { return age >= x.startAge && age <= x.endAge; })[0]; return d ? d.ganZhi + '(' + d.sipsung + ')' : '미상'; })(),
-      '',
-      '요구사항:',
-      '1) 성격과 기질 — 일간·격국·십성 근거를 문장에 녹여 3문단',
-      '2) 재물운 — 돈이 들어오는 구조와 새는 지점, 구체적 행동 지침',
-      '3) 직업·적성 — 어울리는 분야와 피해야 할 환경',
-      '4) 연애·배우자 — 인연의 결, 반복되는 패턴',
-      '5) 향후 3년 실천 조언 — 지금 필요한 개운 행동 3가지',
-      '단정적 예언보다 경향과 근거를 설명하고, 의료·투자 조언은 전문가 상담을 권하라. 전체 분량은 충분히 길게.'
-    ].join('\n');
-  }
-
-  function aiRead() {
-    var a = currentAnalysis();
-    if (!a) return;
-    var s = db.settings;
-    if (!s.apiKey && !s.relayUrl) {
-      openSheet('<div class="sheet-title">AI 심층 풀이</div>' +
-        '<p class="small muted">지금은 자체 엔진 풀이만 사용할 수 있습니다. AI 상담을 쓰려면 저장함 → AI 심층 풀이에서 Gemini 또는 OpenAI 키(또는 중계 서버 URL)를 넣어 주세요.</p>' +
-        '<div class="kv-list" style="margin-top:12px">' + kv('엔진 풀이', '계산·해석 모두 이 기기에서 처리 (무료·오프라인)') + kv('AI 풀이', '선택 사항, 키를 넣은 경우에만 호출') + '</div>' +
-        '<button class="btn block" style="margin-top:14px" data-act="go" data-screen="vault">설정 열기</button>');
-      return;
-    }
-    openSheet('<div class="sheet-title">AI 심층 풀이</div><div class="loading"><div class="spin"></div>원국을 읽고 있습니다…</div>');
-    var prompt = aiPrompt(a);
-    var req;
-    if (s.provider === 'gemini') {
-      req = fetch('https://generativelanguage.googleapis.com/v1beta/models/' + (s.model || 'gemini-2.0-flash') + ':generateContent?key=' + encodeURIComponent(s.apiKey), {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-      }).then(function (r) { return r.json(); }).then(function (j) {
-        return (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts[0].text) || (j.error && j.error.message) || '응답을 읽지 못했습니다.';
-      });
-    } else if (s.provider === 'openai') {
-      req = fetch('https://api.openai.com/v1/chat/completions', {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.apiKey },
-        body: JSON.stringify({ model: s.model || 'gpt-4o-mini', messages: [{ role: 'user', content: prompt }] })
-      }).then(function (r) { return r.json(); }).then(function (j) {
-        return (j.choices && j.choices[0] && j.choices[0].message.content) || (j.error && j.error.message) || '응답을 읽지 못했습니다.';
-      });
-    } else {
-      req = fetch(s.relayUrl, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: prompt })
-      }).then(function (r) { return r.json(); }).then(function (j) { return j.text || j.result || j.content || JSON.stringify(j); });
-    }
-    req.then(function (text) {
-      openSheet('<div class="sheet-title">AI 심층 풀이</div>' +
-        '<p class="small" style="white-space:pre-wrap;color:var(--text-2);line-height:1.85">' + esc(text) + '</p>' +
-        '<button class="btn block ghost" style="margin-top:16px" data-act="closeSheet">닫기</button>');
-    }).catch(function (e) {
-      openSheet('<div class="sheet-title">AI 호출 실패</div><p class="small muted">' + esc(e.message) + '</p>' +
-        '<p class="tiny dim">키·모델·네트워크를 확인해 주세요. 키가 없어도 자체 엔진 풀이는 그대로 동작합니다.</p>' +
-        '<button class="btn block ghost" style="margin-top:14px" data-act="closeSheet">닫기</button>');
-    });
   }
 
   /* ---------------- 결과 카드 (1080×1350) ---------------- */
@@ -1198,7 +1166,6 @@
       }
       if (kind === 'fortuneTab') { state.fortuneTab = val; render(); }
       if (kind === 'compatMode') { state.compatMode = val; render(); }
-      if (kind === 'provider') { db.settings.provider = val; saveSettings(); }
       return;
     }
 
@@ -1277,21 +1244,31 @@
         break;
       }
       case 'purpose': state.taekilPurpose = t.dataset.val; render(); break;
+      case 'rxFilter': {
+        var rv = t.dataset.val;
+        state.rxFilter = rv;
+        var sec = t.closest('.rx-section');
+        if (!sec) break;
+        Array.prototype.forEach.call(sec.querySelectorAll('.rx-filter .pill'), function (b) {
+          b.classList.toggle('on', b.dataset.val === rv);
+        });
+        Array.prototype.forEach.call(sec.querySelectorAll('[data-rx-group]'), function (el) {
+          var on = rv === 'all' || el.dataset.rxGroup === rv;
+          el.style.display = on ? '' : 'none';
+          if (on && rv !== 'all') el.classList.add('open');
+        });
+        break;
+      }
       case 'saveSettings': {
-        var ak = document.getElementById('setApiKey');
-        var rl = document.getElementById('setRelay');
         var ac = document.getElementById('setAdClient');
         var as = document.getElementById('setAdSlot');
         var cp = document.getElementById('setCoupang');
-        if (ak) db.settings.apiKey = ak.value.trim();
-        if (rl) db.settings.relayUrl = rl.value.trim();
         if (ac) db.settings.adsenseClient = ac.value.trim();
         if (as) db.settings.adsenseSlot = as.value.trim();
         if (cp) db.settings.coupangId = cp.value.trim();
         saveSettings(); applyAdConfig(); toast('설정을 저장했습니다'); render();
         break;
       }
-      case 'aiRead': aiRead(); break;
       case 'saveCard': saveCard(); break;
       case 'shareCard': shareCard(); break;
       case 'closeSheet': closeSheet(); break;
