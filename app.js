@@ -318,11 +318,25 @@
 
   function opt(v, label, sel) { return '<option value="' + v + '"' + (String(v) === String(sel) ? ' selected' : '') + '>' + label + '</option>'; }
 
+  /* 연도 옵션
+   * iOS Safari의 네이티브 <select> 피커는 '선택된 항목'이 있는 자리에서 열린다.
+   * 그래서 자리표시자('연도 선택')를 맨 위(1900년 앞)에 두면 피커가 1900년에서 열려
+   * 100여 칸을 스크롤해야 했다. 기본값은 비워 두되(자동 계산 없음), 자리표시자를
+   * 2000년 바로 앞에 배치해 피커가 열리면 2000년이 한 칸 아래에 보이게 한다.
+   * 연도는 1900~2050 오름차순 그대로 유지한다. */
+  var YEAR_FROM = 1900, YEAR_TO = 2050, YEAR_ANCHOR = 2000;
+  function yearOptions(sel) {
+    var html = '', y;
+    for (y = YEAR_FROM; y < YEAR_ANCHOR; y++) html += opt(y, y + '년', sel);
+    html += opt('', '연도 선택', sel);
+    for (y = YEAR_ANCHOR; y <= YEAR_TO; y++) html += opt(y, y + '년', sel);
+    return html;
+  }
+
   function formHtml(p) {
     p = p || {};
     var nowY = new Date().getFullYear();
-    var years = opt('', '선택', p.year != null ? p.year : '');
-    for (var y = 1900; y <= 2050; y++) years += opt(y, y + '년', p.year);
+    var years = yearOptions(p.year != null ? p.year : '');
     var months = opt('', '선택', p.month != null ? p.month : ''), days = opt('', '선택', p.day != null ? p.day : '');
     for (var m = 1; m <= 12; m++) months += opt(m, m + '월', p.month);
     for (var d = 1; d <= 31; d++) days += opt(d, d + '일', p.day);
