@@ -464,7 +464,7 @@
     var hours = '', mins = '';
     hours += opt('', '모름', p.timeUnknown ? '' : (p.hour != null ? p.hour : ''));
     for (var h = 0; h < 24; h++) hours += opt(h, pad(h) + '시', p.timeUnknown ? '' : p.hour);
-    for (var mi = 0; mi < 60; mi += 5) mins += opt(mi, pad(mi) + '분', p.minute);
+    for (var mi = 0; mi < 60; mi += 1) mins += opt(mi, pad(mi) + '분', p.minute);
 
     return '<form id="sajuForm" autocomplete="off"' + (opts.context ? ' data-context="' + opts.context + '"' : '') + '>' +
       '<div class="form-row"><div class="form-label"><span>이름 · 별칭</span><span>선택</span></div>' +
