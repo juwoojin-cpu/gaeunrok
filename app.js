@@ -905,7 +905,7 @@
     html += '</section>';
 
     if (!partner) {
-      return html + (showForm ? '' : '<p class="empty">상대를 고르면 궁합 점수와 풀이가 바로 나타납니다.</p>');
+      return html;
     }
 
     var b = analyze(partner);
