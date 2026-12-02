@@ -466,6 +466,22 @@
     for (var h = 0; h < 24; h++) hours += opt(h, pad(h) + '시', p.timeUnknown ? '' : p.hour);
     for (var mi = 0; mi < 60; mi += 1) mins += opt(mi, pad(mi) + '분', p.minute);
 
+    /* 하단 버튼: 저장을 눈에 띄게
+     * - 새 사주(내 정보·다른 사람): '저장하고 사주 보기' + '저장만 하기'
+     * - 수정: '수정 저장'
+     * - 궁합 상대 입력: '저장하고 궁합 보기' + '저장 없이 궁합 보기' */
+    var actionBtns;
+    if (opts.context === 'compatNew') {
+      actionBtns = '<div class="btn-row">' +
+        '<button class="btn primary" type="button" data-act="compatSaveSubmit">저장하고 궁합 보기</button>' +
+        '<button class="btn ghost" type="button" data-act="compatDraftView">저장 없이 궁합 보기</button></div>';
+    } else if (p.id) {
+      actionBtns = '<button class="btn primary block" type="submit" data-act="submitForm">' + (opts.submitLabel || '수정 저장') + '</button>';
+    } else {
+      actionBtns = '<button class="btn primary block" type="submit" data-act="submitForm">' + (opts.submitLabel || '저장하고 사주 보기') + '</button>' +
+        '<button class="btn block" type="button" data-act="saveOnly" style="margin-top:9px">저장만 하기</button>';
+    }
+
     return '<form id="sajuForm" autocomplete="off"' + (opts.context ? ' data-context="' + opts.context + '"' : '') + '>' +
       '<div class="form-row"><div class="form-label"><span>이름 · 별칭</span><span>선택</span></div>' +
       '<input class="input" name="name" type="text" maxlength="20" placeholder="예: 홍길동 (선택)" value="' + esc(p.name || '') + '"></div>' +
@@ -510,8 +526,7 @@
       '<p class="tiny dim" style="margin:2px 0 0">한국 표준시는 동경 135° 기준이라 실제 태양시보다 30분 빠릅니다. 정통 만세력은 실제 태양시로 시주를 잡습니다.</p>' +
       '</div></div>' +
 
-      '<div class="form-row" style="margin-top:16px">' +
-      '<button class="btn primary block" type="submit" data-act="submitForm">' + (opts.submitLabel || (p.id ? '수정 저장' : '사주 보기')) + '</button></div>' +
+      '<div class="form-row" style="margin-top:16px">' + actionBtns + '</div>' +
       '</form>';
   }
 
@@ -927,7 +942,7 @@
         '<div class="pinfo"><div class="pname">' + esc(partner.name || '상대') + '</div>' +
         '<div class="pmeta">' + profileLabel(partner) + ' · ' + pb.pillarText.day + '일</div></div></div>' +
         '<div class="btn-row"><button class="btn sm ghost" data-act="compatReset">다른 상대</button>' +
-        (state.compatNew ? '<button class="btn sm" data-act="compatSave">프로필로 저장</button>' : '') + '</div>';
+        (state.compatNew ? '<button class="btn sm primary" data-act="compatSave">이 사람 사주 저장하기</button>' : '') + '</div>';
     } else {
       if (others.length) {
         html += '<div class="seg" data-seg="compatSource" style="margin-bottom:14px">' +
@@ -935,10 +950,13 @@
           '<button type="button" data-val="new" class="' + (showForm ? 'on' : '') + '">새 상대 입력</button></div>';
       }
       if (showForm) {
-        html += formHtml(Object.assign({ hourRule: 'jo', longitudeAdjust: true }, state.compatDraft || {}), { context: 'compatNew', submitLabel: '궁합 보기' }) +
+        /* 저장된 사주를 궁합 상대로 바로 불러오는 진입점 */
+        html += '<button type="button" class="btn sm block" data-act="compatLoadSaved" style="margin-bottom:12px">' +
+          '저장된 사주에서 불러오기' + (others.length ? ' · ' + others.length + '명' : '') + '</button>' +
+          formHtml(Object.assign({ hourRule: 'jo', longitudeAdjust: true }, state.compatDraft || {}), { context: 'compatNew', submitLabel: '궁합 보기' }) +
           '<p class="tiny dim" style="margin-top:8px">' + (others.length
-            ? '입력한 상대는 저장하지 않으면 이 화면에서만 계산됩니다.'
-            : '상대 사주를 입력하면 궁합 점수와 풀이가 바로 나타납니다.') + '</p>';
+            ? '상대 사주를 저장하면 다음부터 목록에서 바로 궁합을 볼 수 있습니다. 저장 없이 보려면 ‘저장 없이 궁합 보기’를 누르세요.'
+            : '상대 사주를 저장하면 다음부터 목록에서 바로 궁합을 볼 수 있습니다.') + '</p>';
       } else {
         html += '<div class="compat-people">' + others.map(compatPartnerRow).join('') + '</div>' +
           '<button type="button" class="compat-add" data-act="compatPick" data-id="__new">＋ 새 상대 정보 입력</button>' +
@@ -1027,7 +1045,7 @@
 
     html += '<section class="card"><div class="card-title"><span class="ico">◈</span>내 사주 프로필</div>' +
       (db.profiles.length ? db.profiles.map(profileRow).join('') : '<p class="small dim">저장된 사주가 없습니다.</p>') +
-      '<button class="btn block" data-act="go" data-screen="new" style="margin-top:10px">＋ 새 사주 추가</button></section>';
+      '<button class="btn block" data-act="go" data-screen="new" style="margin-top:10px">＋ 새 사주 저장하기</button></section>';
 
     if (p) {
       html += '<section class="card"><div class="card-title"><span class="ico">✦</span>결과 카드</div>' +
@@ -1050,7 +1068,7 @@
       '<button class="btn sm block" data-act="saveSettings">설정 저장</button></section>';
 
     html += '<section class="card"><div class="card-title"><span class="ico">ⓘ</span>앱 정보</div>' +
-      '<div class="kv-list">' + kv('앱', '개운록 開運錄 v1.2') + kv('만세력', '24절기 천문 계산 · 1900~2050') + kv('저장', '이 기기 브라우저(localStorage)') + '</div>' +
+      '<div class="kv-list">' + kv('앱', '개운록 開運錄 v1.2.9') + kv('만세력', '24절기 천문 계산 · 1900~2050') + kv('저장', '이 기기 브라우저(localStorage)') + '</div>' +
       '<p class="tiny dim" style="margin-top:10px">팔마(PALMA)와는 별개의 독립 앱입니다. 오프라인에서도 계산이 동작하며, 입력한 사주는 외부로 전송되지 않습니다.</p>' +
       '<button class="btn sm ghost" data-act="resetAll" style="margin-top:12px">모든 데이터 삭제</button></section>';
 
@@ -1193,6 +1211,38 @@
     toast(p.name ? p.name + ' 사주를 저장했습니다' : '사주를 저장했습니다');
     /* 저장하면 그 사람의 개인 대시보드로 넘어간다 */
     go('dashboard');
+  }
+
+  /* 궁합 상대를 저장함(db.profiles)에 넣고 그 상대의 궁합 결과로 넘어간다.
+   * 궁합 화면의 '이 사람 사주 저장하기'와 입력 폼의 '저장하고 궁합 보기'가 같이 쓴다. */
+  function savePartner(p) {
+    var np = Object.assign({}, p, { id: uid(), createdAt: Date.now() });
+    db.profiles.push(np);
+    saveProfiles();
+    state.compatId = np.id;
+    state.compatNew = null;
+    state.compatForm = false;
+    state.compatDraft = null;
+    toast((np.name || '상대') + ' 사주를 저장했습니다');
+    render();
+    var anchor = document.getElementById('compatResult') || document.getElementById('compatTop');
+    if (anchor) { try { anchor.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { } }
+  }
+
+  /* '저장만 하기': 사주를 계산 화면으로 넘어가지 않고 저장함에만 넣는다. */
+  function saveOnly() {
+    var p = collectForm();
+    if (!p) return;
+    var err = validateProfile(p);
+    if (err) { toast(err); return; }
+    p.id = uid();
+    p.createdAt = Date.now();
+    db.profiles.push(p);
+    db.current = p.id;
+    saveProfiles(); lsSet(K.current, db.current);
+    delete cache[p.id];
+    toast(p.name ? p.name + ' 사주를 저장했습니다' : '사주를 저장했습니다');
+    if (state.screen === 'new') go('vault'); else render();
   }
 
   /* ---------------- 결과 카드 (1080×1350) ---------------- */
@@ -1452,17 +1502,38 @@
       }
       case 'compatSave': {
         if (!state.compatNew) break;
-        var np = Object.assign({}, state.compatNew, { id: uid(), createdAt: Date.now() });
-        db.profiles.push(np);
-        saveProfiles();
-        state.compatId = np.id;
-        state.compatNew = null;
-        state.compatForm = false;
-        state.compatDraft = null;
-        toast((np.name || '상대') + ' 프로필을 저장했습니다');
-        render();
+        savePartner(state.compatNew);
         break;
       }
+      case 'compatSaveSubmit': {
+        var csp = collectForm();
+        if (!csp) break;
+        var cserr = validateProfile(csp);
+        if (cserr) { toast(cserr); break; }
+        savePartner(csp);
+        break;
+      }
+      case 'compatDraftView': {
+        submitForm('compatNew');
+        break;
+      }
+      case 'compatLoadSaved': {
+        var me = currentProfile();
+        var savedOthers = db.profiles.filter(function (x) { return !me || x.id !== me.id; });
+        if (!savedOthers.length) {
+          toast('저장된 다른 사주가 아직 없어요. 먼저 사주를 저장하면 여기서 바로 불러올 수 있어요.');
+          break;
+        }
+        state.compatForm = false;
+        state.compatNew = null;
+        state.compatId = null;
+        state.compatDraft = null;
+        render();
+        var loadTop = document.getElementById('compatTop');
+        if (loadTop) { try { loadTop.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { } }
+        break;
+      }
+      case 'saveOnly': saveOnly(); break;
       case 'purpose': state.taekilPurpose = t.dataset.val; render(); break;
       case 'rxFilter': {
         var rv = t.dataset.val;
