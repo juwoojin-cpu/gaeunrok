@@ -297,6 +297,225 @@
     return list;
   }
 
+  /* ==========================================================================
+   * 궁합 개운 처방 · 두 사람을 한 원국으로 놓고 보는 개운법
+   * --------------------------------------------------------------------------
+   *  두 사람의 오행 합산 비율, 각자의 용신·기신, 일간·일지 관계,
+   *  궁합의 합·충 개수(c)를 근거로 다섯 가지 처방을 만든다.
+   *  1) 개운 데이트법  2) 개운 행동  3) 개운법(원리·근거)  4) 개운 물건  5) 개운 장소
+   * ========================================================================== */
+  var COUPLE_DATE = {
+    0: {
+      first: '수목원이나 식물원에서 시작해 공원 산책으로 이어지는 코스',
+      loop: '서점에서 책 한 권씩 골라 서로에게 건네고 고른 이유를 말해 주는 데이트',
+      trip: '숲·계곡·등산처럼 나무가 많은 곳',
+      spot: '공원·정원·수목원·산책로',
+      vibe: '창문이 크고 식물이 있는 밝은 공간, 낮 시간대'
+    },
+    1: {
+      first: '해 질 무렵 전망 좋은 곳에서 노을을 보고 전시나 공연으로 이어지는 코스',
+      loop: '서로의 취향을 하나씩 소개하는 전시·공연 관람',
+      trip: '바다나 노을이 보이는 해안, 온천',
+      spot: '전망 카페·루프탑·미술관·공연장',
+      vibe: '조명이 따뜻한 실내, 남쪽 창가 자리, 사람이 적당히 있는 곳'
+    },
+    2: {
+      first: '도자기·공방 체험을 하고 전통시장이나 맛집 골목으로 이어지는 코스',
+      loop: '함께 요리하거나 공방에서 물건 하나를 같이 만드는 데이트',
+      trip: '한옥마을·농촌 체험 마을·온천',
+      spot: '공방·전통시장·한옥 카페·맛집 골목',
+      vibe: '낮은 조도, 원목과 도자기 소품, 바닥에 앉는 자리'
+    },
+    3: {
+      first: '미술관이나 서점을 천천히 돌고 정리된 카페에서 오래 이야기하는 코스',
+      loop: '미술관·서점·호텔 라운지처럼 조용하고 정돈된 곳에서 대화 중심으로',
+      trip: '도시 여행, 건축 답사, 정돈된 호텔 스테이',
+      spot: '미술관·서점·호텔 라운지·조용한 카페',
+      vibe: '정리된 공간, 화이트와 금속 소품, 소리가 적은 자리'
+    },
+    4: {
+      first: '물가를 따라 걷고 영화관이나 야경 산책으로 마무리하는 코스',
+      loop: '비 오는 날의 실내 데이트, 영화·음악·야경처럼 흐름을 따라가는 데이트',
+      trip: '바다·호수·섬, 물이 보이는 숙소',
+      spot: '한강·호수·바닷가·영화관·야경 명소',
+      vibe: '어두운 조명, 유리와 거울, 물소리가 들리는 자리'
+    }
+  };
+
+  function combineElements(a, b) {
+    var raw = [0, 0, 0, 0, 0];
+    for (var i = 0; i < 5; i++) raw[i] = a.element.raw[i] + b.element.raw[i];
+    var total = raw.reduce(function (x, y) { return x + y; }, 0) || 1;
+    var pct = raw.map(function (v) { return Math.round(v / total * 1000) / 10; });
+    var diff = Math.round((100 - pct.reduce(function (x, y) { return x + y; }, 0)) * 10) / 10;
+    pct[0] = Math.round((pct[0] + diff) * 10) / 10;
+    return {
+      raw: raw, pct: pct,
+      max: pct.indexOf(Math.max.apply(null, pct)),
+      min: pct.indexOf(Math.min.apply(null, pct)),
+      missing: pct.map(function (v, i) { return { elem: i, pct: v }; })
+        .filter(function (x) { return x.pct < 8; }).map(function (x) { return x.elem; })
+    };
+  }
+
+  function dirPhrase(d) { return /쪽$/.test(d) ? d + '으로' : d + ' 쪽으로'; }
+
+  function compatGaewun(a, b, c) {
+    var E = S().ELEM;
+    var co = combineElements(a, b);
+    var nameA = (a.input && a.input.name) || '나';
+    var nameB = (b.input && b.input.name) || '상대';
+    var A = nameA, B = nameB;
+
+    /* 둘의 보완 오행: 합산에서 가장 적은 오행. 두 사람 모두의 기신이면 다음 후보로 */
+    var order = [0, 1, 2, 3, 4].sort(function (x, y) { return co.pct[x] - co.pct[y]; });
+    var fill = order[0];
+    for (var i = 0; i < order.length; i++) {
+      if (!(a.yong.gisin === order[i] && b.yong.gisin === order[i])) { fill = order[i]; break; }
+    }
+    var gi = co.max;
+    if (gi === fill) gi = order[order.length - 1];
+
+    var fillD = ELEM_DATA[fill], giD = ELEM_DATA[gi];
+    var aY = a.yong.yongsin, bY = b.yong.yongsin;
+    var aD = ELEM_DATA[aY], bD = ELEM_DATA[bY];
+    var aGi = a.yong.gisin, bGi = b.yong.gisin;
+    var aGiN = E[aGi], bGiN = E[bGi];
+    var fillName = E[fill], giName = E[gi];
+    var sharedYong = aY === bY;
+    var sharedGi = aGi === bGi;
+    var giveToA = b.element.pct[aY] >= 18;
+    var giveToB = a.element.pct[bY] >= 18;
+    var mutual = giveToA && giveToB;
+    var cross = aY === bGi && bY === aGi;
+    var gr = S().ganRelation(a.pillars.day.stem, b.pillars.day.stem);
+    var zr = S().zhiRelation(a.pillars.day.branch, b.pillars.day.branch);
+    var zrText = zr || '특별한 합충 없음';
+    var cd = COUPLE_DATE[fill];
+    var hour = ELEM_HOUR[fill];
+    var hourShort = hour.label.replace(/\(.*\)$/, '');
+    var pctText = E.map(function (e, i) { return e + ' ' + co.pct[i] + '%'; }).join(' · ');
+
+    var basis = [
+      '두 사람 합산 오행 ' + pctText,
+      '보완 오행 ' + fillName + ' ' + co.pct[fill] + '% · 과다 ' + giName + ' ' + co.pct[gi] + '%' +
+        (co.missing.length ? ' · 둘 다 거의 없는 ' + co.missing.map(function (e) { return E[e]; }).join('·') : ''),
+      A + ' 용신 ' + E[aY] + '·기신 ' + aGiN + ' / ' + B + ' 용신 ' + E[bY] + '·기신 ' + bGiN,
+      '일간 ' + josa(a.pillarTextKo.day, '과', '와') + ' ' + b.pillarTextKo.day + '의 관계는 ' + gr.type + ' · 일지 ' + zrText +
+        ' · 합 ' + c.hapCount + ' · 충 ' + c.chungCount + ' · 궁합 ' + c.score + '점'
+    ];
+
+    var groups = [];
+
+    /* 1) 개운 데이트법 */
+    var dateLoop;
+    if (cross) {
+      dateLoop = josa(A, '이', '가') + ' 좋아하는 ' + E[aY] + ' 기운과 ' + josa(B, '이', '가') + ' 좋아하는 ' + E[bY] + ' 기운이 서로에게는 과한 기운입니다. 하루를 한쪽 기운으로 다 채우지 말고, ' + E[aY] + ' 반나절과 ' + E[bY] + ' 반나절로 나누십시오.';
+    } else if (mutual) {
+      dateLoop = '두 사람이 서로의 용신(' + E[aY] + '·' + E[bY] + ')을 채워 주는 조합입니다. ' + josa(A, '이', '가') + ' 원하는 ' + E[aY] + ' 장소와 ' + josa(B, '이', '가') + ' 원하는 ' + E[bY] + ' 장소를 번갈아 가십시오. 한 사람만 맞추는 데이트가 반복되면 그쪽이 먼저 지칩니다.';
+    } else if (giveToA) {
+      dateLoop = josa(B, '이', '가') + ' ' + A + '에게 모자란 ' + E[aY] + ' 기운을 채워 주는 조합입니다. 장소는 ' + josa(A, '이', '가') + ' 고르고 날짜는 ' + B + '의' + ' 컨디션이 좋은 날로 잡으십시오. 주는 쪽이 지치면 관계가 먼저 흔들립니다.';
+    } else if (giveToB) {
+      dateLoop = josa(A, '이', '가') + ' ' + B + '에게 모자란 ' + E[bY] + ' 기운을 채워 주는 조합입니다. 장소는 ' + josa(B, '이', '가') + ' 고르게 하고, ' + josa(A, '은', '는') + ' 무리해서 맞추지 마십시오. ' + cd.loop + '처럼 ' + B + '의' + ' 흐름을 따라가는 코스가 맞습니다.';
+    } else {
+      dateLoop = '두 사람 모두 상대의 용신을 크게 채워 주지는 못하는 조합입니다. 그래서 데이트에 ' + E[aY] + '과 ' + E[bY] + ' 기운이 함께 들어와야 합니다. ' + cd.loop + '처럼 두 기운이 같이 오는 코스를 고르십시오.';
+    }
+    groups.push({
+      key: 'date', icon: '💞', title: '개운 데이트법',
+      items: [
+        { label: '첫 코스 · ' + fillD.direction, text: '두 사람을 합치면 ' + fillName + ' 기운이 ' + co.pct[fill] + '%로 가장 적습니다. 데이트는 ' + cd.first + '로 잡으십시오. ' + fillD.direction + ' 방향으로 움직이면 두 사람이 함께 모자란 ' + josa(fillName, '을', '를') + ' 채우게 됩니다.' },
+        { label: '만나는 시간', text: hour.range + ' ' + hourShort + '에 만나기 시작하십시오. ' + hour.why + '이고, 두 사람의 보완 기운이 가장 살아 있는 시간입니다. 길게 늘어놓기보다 2~3시간으로 끊는 편이 기운이 남습니다.' },
+        { label: '반복 데이트', text: dateLoop }
+      ]
+    });
+
+    /* 2) 개운 행동 */
+    var conflict;
+    if (c.chungCount >= 2) {
+      conflict = '원국 전체에 충이 ' + c.chungCount + '개 걸린 조합입니다. 화가 올라온 그날 결론을 내지 마십시오. 하루를 두고 다시 말하면 같은 말이 훨씬 부드럽게 들어갑니다. 밤 10시 이후의 긴 대화는 피하십시오.';
+    } else if (c.hapCount >= 2) {
+      conflict = '합이 ' + c.hapCount + '개로 많은 조합입니다. 갈등이 오래가지 않는 대신 불편한 것을 미루기 쉽습니다. 서운한 것은 그 자리에서 한 문장으로 말하고 넘기십시오.';
+    } else {
+      conflict = '합 ' + c.hapCount + '개, 충 ' + c.chungCount + '개인 조합입니다. 결정이 필요한 이야기는 낮에, 감정 이야기는 저녁에 나누면 부딪힘이 줄어듭니다.';
+    }
+    var roleText;
+    if (gr.type === '합') {
+      roleText = '일간이 천간합입니다. 끌림이 강해 초반 몰입이 빠른 대신 생활 리듬은 늦게 맞춰집니다. 수면 시간·지출 기준·연락 빈도를 첫 두 달 안에 정해 두십시오. 나중에 맞추려면 훨씬 비쌉니다.';
+    } else if (gr.type === '생') {
+      roleText = josa(B, '이', '가') + ' ' + josa(A, '을', '를') + ' 채워 주는 결입니다. ' + josa(A, '이', '가') + ' 받는 것에 익숙해지면 ' + josa(B, '이', '가') + ' 조용히 지칩니다. 받은 만큼을 말과 행동으로 돌려주십시오.';
+    } else if (gr.type === '설기') {
+      roleText = josa(A, '이', '가') + ' ' + josa(B, '을', '를') + ' 채워 주는 결입니다. ' + josa(A, '이', '가') + ' 먼저 챙기고 먼저 양보하는 자리가 반복되면 서운함이 쌓입니다. ' + josa(B, '이', '가') + ' 먼저 물어보는 습관을 들이십시오.';
+    } else if (gr.type === '비화') {
+      roleText = '일간이 같은 기운입니다. 친구처럼 편하지만 양보가 없으면 자존심 싸움이 됩니다. 결정은 번갈아 맡기고, 돈은 처음부터 각자 기준을 정해 두십시오.';
+    } else if (gr.type === '극') {
+      roleText = B + '의' + ' 기운이 ' + josa(A, '을', '를') + ' 누르는 결입니다. 자극이 강해 끌리지만 말이 날카로워지기 쉽습니다. 지적은 사실만, 감정은 시간을 두고 나누십시오.';
+    } else {
+      roleText = '일간이 충하는 결입니다. 다른 점이 선명해 초반에는 매력으로, 나중에는 갈등으로 나타납니다. 다름을 고치려 들지 말고 역할로 나누십시오.';
+    }
+    var energyText;
+    if (cross) {
+      energyText = '서로의 용신이 상대에게는 기신인 조합입니다. ' + A + '의 ' + E[aY] + ' 기운과 ' + B + '의 ' + E[bY] + ' 기운을 하루에 100%씩 맞추지 마십시오. 60%만 함께 쓰고 40%는 각자 채우는 방식이 오래갑니다.';
+    } else if (sharedYong) {
+      energyText = '두 사람의 용신이 같은 ' + E[aY] + '입니다. 그 기운을 함께 채우는 취미를 하나 정하십시오. ' + aD.exercise + ' 같은 것을 주 1회 함께 하면 관계의 방향이 같아집니다.';
+    } else if (sharedGi) {
+      energyText = '두 사람 모두 ' + aGiN + '이 기신입니다. 함께 있으면 ' + aGiN + ' 기운이 겹쳐 과열됩니다. ' + ELEM_DATA[aGi].colors[0] + ' 계열로 둘 다 맞춰 입는 날, 늦은 밤까지 이어지는 약속, ' + ELEM_DATA[aGi].foods[0] + ' 위주의 식사를 줄이십시오.';
+    } else {
+      energyText = '두 사람의 기신이 서로 다릅니다(' + A + ' ' + aGiN + ' · ' + B + ' ' + bGiN + '). 상대가 싫어하는 기운을 내가 반복하지 않는 것만으로 갈등의 절반이 줄어듭니다. ' + josa(A, '은', '는') + ' ' + bGiN + ' 기운의 말과 행동을, ' + josa(B, '은', '는') + ' ' + aGiN + ' 기운의 말과 행동을 줄이십시오.';
+    }
+    groups.push({
+      key: 'act', icon: '🤝', title: '개운 행동',
+      items: [
+        { label: '갈등이 생겼을 때', text: conflict },
+        { label: '역할 나누기', text: roleText },
+        { label: '기운 관리', text: energyText }
+      ]
+    });
+
+    /* 3) 개운법: 원리와 근거 */
+    groups.push({
+      key: 'rule', icon: '✧', title: '개운법',
+      items: [
+        { label: '핵심 원리', text: '두 사람을 한 원국으로 놓으면 ' + pctText + '입니다. 가장 적은 기운은 ' + fillName + ', 가장 넘치는 기운은 ' + giName + '입니다. 그래서 두 사람의 개운은 하나로 모입니다. ' + josa(fillName, '을', '를') + ' 함께 채우고 ' + josa(giName, '을', '를') + ' 함께 덜어내는 것. ' + A + '의 용신 ' + E[aY] + ', ' + B + '의 용신 ' + E[bY] + '도 이 축 안에서 함께 움직입니다.' },
+        { label: '근거', text: '일간 ' + josa(a.pillarTextKo.day, '과', '와') + ' ' + b.pillarTextKo.day + '의 관계는 ' + gr.type + ', 일지는 ' + zrText + '입니다. 원국 전체에서 합 ' + c.hapCount + '개, 충 ' + c.chungCount + '개, 궁합 ' + c.score + '점. ' + josa(A, '은', '는') + ' ' + josa(E[aY], '을', '를') + ' 채우고 ' + josa(aGiN, '을', '를') + ' 덜어내야 하고, ' + josa(B, '은', '는') + ' ' + josa(E[bY], '을', '를') + ' 채우고 ' + josa(bGiN, '을', '를') + ' 덜어내야 합니다. 두 처방이 겹치는 지점이 위의 ' + fillName + '입니다.' },
+        { label: '피할 패턴', text: '같은 날 각자 다른 약속을 잡고 늦게 만나는 방식이 이 조합에 가장 나쁩니다. ' + dirPhrase(giD.direction) + ' 향하는 장거리를 함께 하는 날, ' + giD.colors[0] + ' 계열로 둘 다 맞춰 입는 날, ' + giD.foods[0] + ' 위주의 식사가 겹치면 기운이 부딪히기 쉽습니다. 중요한 결정은 ' + hour.range + '에 하십시오.' }
+      ]
+    });
+
+    /* 4) 개운 물건 */
+    var pairText;
+    if (aY === bY) {
+      pairText = '두 사람의 용신이 같으니 같은 색으로 맞춰도 됩니다. ' + aD.colors[0] + ' 계열 카드지갑·폰케이스·팔찌를 같은 디자인으로 맞추십시오. 같은 기운이 두 배로 쌓이는 조합입니다.';
+    } else {
+      pairText = josa(A, '은', '는') + ' ' + aD.colors[0] + ', ' + josa(B, '은', '는') + ' ' + bD.colors[0] + '. 같은 디자인의 카드지갑·폰케이스·팔찌를 다른 색으로 맞추면 커플로 보이면서 각자의 용신(' + E[aY] + '·' + E[bY] + ')을 따로 채웁니다.';
+    }
+    groups.push({
+      key: 'item', icon: '🎁', title: '개운 물건',
+      items: [
+        { label: '커플 기본템', text: '두 사람의 공통 보완 기운은 ' + fillName + '입니다. ' + fillD.colors.slice(0, 2).join('·') + ' 색, ' + fillD.materials[0] + ' 소재의 커플 머그나 담요를 하나 두십시오. 매일 손에 닿는 물건이라 효과가 오래갑니다.' },
+        { label: '같은 디자인 다른 색', text: pairText },
+        { label: '개운석', text: ELEM_STONE[fill].name + ' 커플 팔찌나 열쇠고리. ' + ELEM_STONE[fill].why + '. ' + josa(A, '과', '와') + ' ' + josa(B, '이', '가') + ' 하나씩 나눠 지니십시오.' }
+      ]
+    });
+
+    /* 5) 개운 장소 */
+    groups.push({
+      key: 'place', icon: '🗺', title: '개운 장소',
+      items: [
+        { label: '방위', text: '두 사람이 함께 오래 머무는 자리는 ' + fillD.direction + '(보조 ' + fillD.directionAlt + ')에 두십시오. 소파·식탁·침대 머리를 그쪽으로 두면 모자란 ' + fillName + ' 기운이 매일 채워집니다. ' + giD.direction + '은 오래 앉는 자리로 쓰지 마십시오.' },
+        { label: '공간 분위기', text: cd.vibe + '. ' + fillD.space[0] + ' 하나와 ' + fillD.colors[0] + ' 계열 쿠션·조명으로 마무리하십시오. 둘이 같이 쓰는 공간은 물건이 적을수록 기운이 잘 돕습니다.' },
+        { label: '나들이·여행', text: '가까운 나들이는 ' + cd.spot + ', 하루 이상이면 ' + cd.trip + ' 쪽이 맞습니다. ' + (c.chungCount >= 2 ? '충이 많은 조합이라 먼 일정은 하루에 하나만 잡으십시오.' : '일정은 하루에 두 곳까지만 잡으십시오.') + ' 숙소는 ' + fillD.direction + ' 방, 창문이 있는 방으로 고르십시오.' }
+      ]
+    });
+
+    return {
+      combined: co, fill: fill, fillName: fillName, gi: gi, giName: giName,
+      sharedYong: sharedYong, sharedGi: sharedGi, mutual: mutual, cross: cross,
+      headline: '두 사람의 개운은 ' + fillName + ' 기운을 함께 채우고 ' + giName + ' 기운을 함께 덜어내는 쪽으로 모입니다.',
+      lead: A + '와 ' + B + '의 원국을 합쳐 본 처방입니다. 다섯 항목 모두 두 사람의 용신·기신과 궁합의 충·합에서 뽑았습니다.',
+      basis: basis, groups: groups
+    };
+  }
+
   /* ---- 이번 달 개운 포인트 ---- */
   function monthGaewun(a, year, month) {
     var months = S().monthlyLuck(year, a.dayStem, a.pillarsForLuck || a.pillars);
@@ -1015,7 +1234,7 @@
   global.GaewunEngine = {
     ELEM_DATA: ELEM_DATA, ELEM_HOUR: ELEM_HOUR,
     summary: summary, domains: domains, missions: missions, luckyTimes: luckyTimes,
-    items: items, monthGaewun: monthGaewun,
+    items: items, monthGaewun: monthGaewun, compatGaewun: compatGaewun,
     prescriptions: prescriptions, rxContext: rxContext, ELEM_STONE: ELEM_STONE
   };
 })(typeof window !== 'undefined' ? window : this);

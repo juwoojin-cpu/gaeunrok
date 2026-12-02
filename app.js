@@ -992,6 +992,26 @@
       }).join('') + '</section>';
 
     html += cardFrom({ title: '궁합 풀이', paragraphs: txt.paragraphs });
+    html += compatGaewunCard(a, b, c);
+    return html;
+  }
+
+  /* 궁합 결과 아래에 붙는 '두 사람 맞춤 개운 처방' 카드 */
+  function compatGaewunCard(a, b, c) {
+    var og = G.compatGaewun(a, b, c);
+    var html = '<section class="card gold compat-rx" id="compatGaewun">' +
+      '<div class="card-title"><span class="ico">✦</span>두 사람 맞춤 개운 처방</div>' +
+      '<p class="crx-lead">' + esc(og.headline) + '</p>' +
+      '<p class="crx-note">' + esc(og.lead) + '</p>' +
+      '<div class="rx-basis">' + og.basis.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>' +
+      og.groups.map(function (g) {
+        return '<div class="crx-block crx-' + g.key + '">' +
+          '<div class="crx-head"><span class="crx-ico">' + g.icon + '</span>' + g.title + '</div>' +
+          '<ul class="rx-list">' + g.items.map(function (it) {
+            return '<li><b>' + esc(it.label) + '</b><span>' + esc(it.text) + '</span></li>';
+          }).join('') + '</ul></div>';
+      }).join('') +
+      '</section>';
     return html;
   }
 
@@ -1068,7 +1088,7 @@
       '<button class="btn sm block" data-act="saveSettings">설정 저장</button></section>';
 
     html += '<section class="card"><div class="card-title"><span class="ico">ⓘ</span>앱 정보</div>' +
-      '<div class="kv-list">' + kv('앱', '개운록 開運錄 v1.2.9') + kv('만세력', '24절기 천문 계산 · 1900~2050') + kv('저장', '이 기기 브라우저(localStorage)') + '</div>' +
+      '<div class="kv-list">' + kv('앱', '개운록 開運錄 v1.2.10') + kv('만세력', '24절기 천문 계산 · 1900~2050') + kv('저장', '이 기기 브라우저(localStorage)') + '</div>' +
       '<p class="tiny dim" style="margin-top:10px">팔마(PALMA)와는 별개의 독립 앱입니다. 오프라인에서도 계산이 동작하며, 입력한 사주는 외부로 전송되지 않습니다.</p>' +
       '<button class="btn sm ghost" data-act="resetAll" style="margin-top:12px">모든 데이터 삭제</button></section>';
 
