@@ -68,7 +68,13 @@ p:last-child{margin-bottom:0;}
   backdrop-filter:saturate(140%) blur(14px);
   -webkit-backdrop-filter:saturate(140%) blur(14px);
 }
-.brand{display:flex;align-items:center;gap:9px;padding:4px 2px;min-height:40px;}
+.brand{
+  display:flex;align-items:center;gap:9px;padding:7px 10px 7px 4px;margin-left:-4px;
+  min-height:44px;border-radius:12px;cursor:pointer;
+  transition:background .18s ease,transform .12s ease;
+}
+.brand:active{background:rgba(217,181,107,.09);transform:scale(.985);}
+.brand:focus-visible{outline:2px solid var(--gold-2);outline-offset:2px;}
 .brand-mark{
   width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
   font-family:var(--font-serif);font-size:16px;color:#1a1408;
@@ -406,6 +412,32 @@ fieldset{border:0;margin:0;padding:0;}
 .profile-row .pname{font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px;}
 .profile-row .pmeta{font-size:11.5px;color:var(--text-3);margin-top:2px;}
 .icon-btn{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:var(--text-3);border:1px solid var(--line-soft);}
+
+/* ---------------- 궁합 상대 선택 ---------------- */
+.compat-people{display:flex;flex-direction:column;gap:8px;}
+.compat-person{
+  display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+  padding:12px 13px;border-radius:14px;border:1px solid var(--line-soft);background:rgba(255,255,255,.028);
+  transition:border-color .18s ease,background .18s ease,transform .12s ease;
+}
+.compat-person:active{background:rgba(217,181,107,.1);border-color:var(--line);transform:scale(.99);}
+.compat-person:focus-visible{outline:2px solid var(--gold-2);outline-offset:2px;}
+.compat-person .pav{
+  flex:0 0 auto;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;
+  font-family:var(--font-serif);font-size:15px;border:1px solid var(--line);
+}
+.compat-person .pinfo{flex:1;min-width:0;display:flex;flex-direction:column;}
+.compat-person .pname{font-size:14px;font-weight:600;}
+.compat-person .pmeta{font-size:11.5px;color:var(--text-3);margin-top:2px;line-height:1.5;}
+.compat-person .pgo{flex:0 0 auto;font-size:18px;color:var(--gold-dim);padding-right:2px;}
+.compat-add{
+  display:flex;align-items:center;justify-content:center;width:100%;margin-top:10px;
+  padding:12px;border-radius:13px;border:1px dashed var(--line);
+  background:rgba(217,181,107,.04);color:var(--gold-2);font-size:13.5px;font-weight:600;
+  transition:background .18s ease,border-color .18s ease;
+}
+.compat-add:active{background:rgba(217,181,107,.12);border-color:var(--gold-dim);}
+.compat-add:focus-visible{outline:2px solid var(--gold-2);outline-offset:2px;}
 
 /* ---------------- 기타 ---------------- */
 .note{

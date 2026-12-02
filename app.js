@@ -219,7 +219,7 @@
 
   var state = {
     screen: 'home', chartTab: 'wonguk', fortuneTab: 'today', year: defaultFortuneYear(),
-    compatMode: 'compat', compatId: null, compatNew: null, taekilPurpose: 'contract',
+    compatMode: 'compat', compatId: null, compatNew: null, compatForm: false, taekilPurpose: 'contract',
     monthSel: null, rxFilter: 'all'
   };
 
@@ -410,8 +410,9 @@
     return html;
   }
 
-  function formHtml(p) {
+  function formHtml(p, opts) {
     p = p || {};
+    opts = opts || {};
     var nowY = new Date().getFullYear();
     var years = yearOptions(p.year != null ? p.year : '');
     var months = opt('', '선택', p.month != null ? p.month : ''), days = opt('', '선택', p.day != null ? p.day : '');
@@ -422,7 +423,7 @@
     for (var h = 0; h < 24; h++) hours += opt(h, pad(h) + '시', p.timeUnknown ? '' : p.hour);
     for (var mi = 0; mi < 60; mi += 5) mins += opt(mi, pad(mi) + '분', p.minute);
 
-    return '<form id="sajuForm" autocomplete="off">' +
+    return '<form id="sajuForm" autocomplete="off"' + (opts.context ? ' data-context="' + opts.context + '"' : '') + '>' +
       '<div class="form-row"><div class="form-label"><span>이름 · 별칭</span><span>선택</span></div>' +
       '<input class="input" name="name" type="text" maxlength="20" placeholder="예: 홍길동 (선택)" value="' + esc(p.name || '') + '"></div>' +
 
@@ -467,7 +468,7 @@
       '</div></div>' +
 
       '<div class="form-row" style="margin-top:16px">' +
-      '<button class="btn primary block" type="submit" data-act="submitForm">' + (p.id ? '수정 저장' : '사주 보기') + '</button></div>' +
+      '<button class="btn primary block" type="submit" data-act="submitForm">' + (opts.submitLabel || (p.id ? '수정 저장' : '사주 보기')) + '</button></div>' +
       '</form>';
   }
 
@@ -842,12 +843,40 @@
     return html + compatBlock(a, p);
   }
 
+  /* 궁합 탭을 새로 열 때는 항상 '상대를 고르거나 입력하는 화면'에서 시작한다.
+   * 화면 안에서 상대를 고르는 동안에는 state가 유지된다. */
+  function prepareCompatEntry() {
+    if (state.screen === 'compat') return;
+    state.compatId = null;
+    state.compatNew = null;
+    state.compatForm = false;
+    state.compatDraft = null;
+  }
+
+  /* 궁합: 같이 볼 사람을 고르거나 새로 입력하는 화면
+   * - 저장된 상대가 없으면 궁합 탭을 누르자마자 입력 폼이 펼쳐져 있다(버튼을 한 번 더 누르지 않게).
+   * - 저장된 상대가 있으면 이름·생년월일·성별·일간이 보이는 목록과 '새 상대 입력'을 같은 화면에 둔다.
+   * - 상대를 골라 결과를 보는 중에도 '다른 상대'로 이 화면에 바로 돌아온다. */
+  function compatPartnerRow(o) {
+    var ob = analyze(o);
+    var g = o.gender === 'male' ? '남' : (o.gender === 'female' ? '여' : '');
+    return '<button type="button" class="compat-person" data-act="compatPick" data-id="' + o.id + '">' +
+      '<span class="pav el-' + ob.dayElem + ' elbg-' + ob.dayElem + '" aria-hidden="true">' + S.GAN[ob.dayStem] + '</span>' +
+      '<span class="pinfo"><span class="pname">' + esc(o.name || '이름 없음') + '</span>' +
+      '<span class="pmeta">' + profileLabel(o) + (g ? ' · ' + g : '') + ' · ' + ob.pillarText.day + '일</span></span>' +
+      '<span class="pgo" aria-hidden="true">›</span></button>';
+  }
+
   function compatBlock(a, p) {
     var others = db.profiles.filter(function (x) { return x.id !== p.id; });
-    var partner = state.compatNew ? state.compatNew : (others.filter(function (o) { return o.id === state.compatId; })[0] || null);
+    var partner = state.compatNew ? state.compatNew
+      : (state.compatId ? others.filter(function (o) { return o.id === state.compatId; })[0] || null : null);
+    var showForm = !partner && (state.compatForm || !others.length);
     var html = '';
 
-    html += '<section class="card" id="compatTop"><div class="card-title"><span class="ico">♡</span>상대 선택</div>';
+    html += '<section class="card" id="compatTop"><div class="card-title"><span class="ico">♡</span>' +
+      (partner ? '상대' : (showForm ? '상대 사주 입력' : '같이 궁합 볼 사람')) + '</div>';
+
     if (partner) {
       var pb = analyze(partner);
       html += '<div class="profile-row on" style="margin-bottom:10px">' +
@@ -856,22 +885,27 @@
         '<div class="pmeta">' + profileLabel(partner) + ' · ' + pb.pillarText.day + '일</div></div></div>' +
         '<div class="btn-row"><button class="btn sm ghost" data-act="compatReset">다른 상대</button>' +
         (state.compatNew ? '<button class="btn sm" data-act="compatSave">프로필로 저장</button>' : '') + '</div>';
-    } else if (state.compatId === '__new') {
-      html += formHtml(Object.assign({ hourRule: 'jo', longitudeAdjust: true }, state.compatDraft || {})) +
-        '<p class="tiny dim" style="margin-top:8px">입력한 상대는 저장하지 않으면 이 화면에서만 계산됩니다.</p>';
-    } else if (others.length) {
-      html += '<div class="pill-row">' + others.map(function (o) {
-        return '<button class="pill' + (state.compatId === o.id ? ' on' : '') + '" data-act="compatPick" data-id="' + o.id + '">' + esc(o.name || '이름 없음') + '</button>';
-      }).join('') + '<button class="pill" data-act="compatPick" data-id="__new">＋ 새 사주</button></div>' +
-        '<p class="tiny dim">상대를 고르면 바로 궁합이 계산됩니다.</p>';
     } else {
-      html += '<p class="small dim">저장된 상대가 없습니다. 상대 사주를 입력하면 궁합 점수와 풀이가 나타납니다.</p>' +
-        '<button class="btn sm" data-act="compatPick" data-id="__new" style="margin-top:10px">＋ 상대 사주 입력</button>';
+      if (others.length) {
+        html += '<div class="seg" data-seg="compatSource" style="margin-bottom:14px">' +
+          '<button type="button" data-val="pick" class="' + (showForm ? '' : 'on') + '">등록된 사람 ' + others.length + '</button>' +
+          '<button type="button" data-val="new" class="' + (showForm ? 'on' : '') + '">새 상대 입력</button></div>';
+      }
+      if (showForm) {
+        html += formHtml(Object.assign({ hourRule: 'jo', longitudeAdjust: true }, state.compatDraft || {}), { context: 'compatNew', submitLabel: '궁합 보기' }) +
+          '<p class="tiny dim" style="margin-top:8px">' + (others.length
+            ? '입력한 상대는 저장하지 않으면 이 화면에서만 계산됩니다.'
+            : '상대 사주를 입력하면 궁합 점수와 풀이가 바로 나타납니다.') + '</p>';
+      } else {
+        html += '<div class="compat-people">' + others.map(compatPartnerRow).join('') + '</div>' +
+          '<button type="button" class="compat-add" data-act="compatPick" data-id="__new">＋ 새 상대 정보 입력</button>' +
+          '<p class="tiny dim" style="margin-top:8px">저장된 사람을 고르면 바로 궁합이 계산됩니다.</p>';
+      }
     }
     html += '</section>';
 
     if (!partner) {
-      return html + '<p class="empty">상대를 선택하거나 새로 입력하면<br>궁합 점수와 풀이가 나타납니다.</p>';
+      return html + (showForm ? '' : '<p class="empty">상대를 고르면 궁합 점수와 풀이가 바로 나타납니다.</p>');
     }
 
     var b = analyze(partner);
@@ -1093,7 +1127,8 @@
     if (mode === 'compatNew') {
       state.compatDraft = p;
       state.compatNew = Object.assign({}, p, { id: '__newcmp' });
-      state.compatId = '__new';
+      state.compatId = null;
+      state.compatForm = true;
       render();
       toast('궁합을 계산했습니다');
       var anchor = document.getElementById('compatTop') || document.getElementById('compatResult');
@@ -1257,6 +1292,7 @@
         setTimeout(function () { guideToForm(tabGuide); }, 80);
         return;
       }
+      if (t.dataset.tab === 'compat') prepareCompatEntry();
       go(t.dataset.tab);
       return;
     }
@@ -1275,6 +1311,12 @@
       }
       if (kind === 'fortuneTab') { state.fortuneTab = val; render(); }
       if (kind === 'compatMode') { state.compatMode = val; render(); }
+      if (kind === 'compatSource') {
+        state.compatForm = val === 'new';
+        state.compatId = null;
+        state.compatNew = null;
+        render();
+      }
       return;
     }
 
@@ -1283,7 +1325,9 @@
     ev.preventDefault();
 
     switch (act) {
-      case 'go': go(t.dataset.screen, t.dataset.sub); break;
+      case 'go':
+        if (t.dataset.screen === 'compat') prepareCompatEntry();
+        go(t.dataset.screen, t.dataset.sub); break;
       case 'onboardFeature': guideToForm(t.dataset.menu); break;
       case 'toggleAdv': {
         var box = document.getElementById('advBox');
@@ -1333,13 +1377,24 @@
         break;
       }
       case 'compatPick': {
-        state.compatId = t.dataset.id;
-        if (t.dataset.id !== '__new') state.compatNew = null;
+        var pickId = t.dataset.id;
+        state.compatNew = null;
+        if (pickId === '__new') {
+          state.compatForm = true;
+          state.compatId = null;
+        } else {
+          state.compatForm = false;
+          state.compatId = pickId;
+          state.compatDraft = null;
+        }
         render(); break;
       }
       case 'compatReset': {
+        /* 새로 입력해 보던 상대였으면 입력값을 살려 폼으로, 저장된 사람이었으면 목록으로 돌아간다 */
+        var wasNew = !!state.compatNew;
         state.compatNew = null;
         state.compatId = null;
+        state.compatForm = wasNew;
         render(); break;
       }
       case 'compatSave': {
@@ -1349,6 +1404,8 @@
         saveProfiles();
         state.compatId = np.id;
         state.compatNew = null;
+        state.compatForm = false;
+        state.compatDraft = null;
         toast((np.name || '상대') + ' 프로필을 저장했습니다');
         render();
         break;
@@ -1408,13 +1465,17 @@
   document.addEventListener('submit', function (ev) {
     if (ev.target && ev.target.id === 'sajuForm') {
       ev.preventDefault();
-      var asCompat = state.compatId === '__new' && state.compatMode === 'compat';
+      var asCompat = ev.target.dataset.context === 'compatNew' && state.compatMode === 'compat';
       submitForm(asCompat ? 'compatNew' : 'form');
     }
   }, true);
 
+  /* 왼쪽 위 로고: 언제 눌러도 메인(#/home)으로. 사주가 없으면 홈이 온보딩을 보여 준다.
+   * 이미 홈에 있으면 해시가 바뀌지 않아 hashchange가 없으므로 직접 다시 그리고 맨 위로 올린다. */
   document.getElementById('brandBtn').addEventListener('click', function () {
-    go(db.profiles.length ? 'home' : 'home');
+    if ((location.hash || '#/home') === '#/home') render();
+    else go('home');
+    window.scrollTo(0, 0);
   });
   document.getElementById('profileChip').addEventListener('click', function () {
     if (db.profiles.length) go('vault'); else go('new');
