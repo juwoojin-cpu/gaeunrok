@@ -229,7 +229,7 @@
     var h = (location.hash || '#/home').replace('#/', '');
     var parts = h.split('/');
     var scr = parts[0] || 'home';
-    if (['home', 'chart', 'fortune', 'gaewun', 'compat', 'vault', 'new', 'edit'].indexOf(scr) < 0) scr = 'home';
+    if (['home', 'dashboard', 'chart', 'fortune', 'gaewun', 'compat', 'vault', 'new', 'edit'].indexOf(scr) < 0) scr = 'home';
     state.screen = scr;
     if (scr === 'fortune' && parts[1]) state.fortuneTab = parts[1] === 'year' ? 'year' : 'today';
     if (scr === 'edit' && parts[1]) state.editId = parts[1];
@@ -251,14 +251,80 @@
     if (a) { dot.style.background = S.ELEM_COLOR[a.dayElem]; dot.style.boxShadow = '0 0 8px ' + S.ELEM_COLOR[a.dayElem]; }
     else { dot.style.background = 'var(--gold)'; dot.style.boxShadow = '0 0 8px var(--gold)'; }
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
-      t.classList.toggle('active', t.dataset.tab === state.screen || (state.screen === 'home' && t.dataset.tab === 'chart'));
+      /* 메인(#/home)·대시보드(#/dashboard)는 탭바 다섯 개 중 어디에도 속하지 않으므로 어떤 탭도 억지로 켜지 않는다 */
+      t.classList.toggle('active', t.dataset.tab === state.screen);
     });
   }
 
-  /* ---------------- 화면: 홈 ---------------- */
+  /* ---------------- 화면: 메인 ---------------- */
+  /* 메인(#/home)은 저장된 사주가 있어도 '누구나 사주를 입력할 수 있는 원래 화면'을 그대로 보여 준다.
+   * 왼쪽 위 로고를 누르면 언제나 여기로 돌아온다. 개인의 오늘 운세는 #/dashboard 로 분리했다. */
   function screenHome() {
     var p = currentProfile();
-    if (!p) return screenOnboarding();
+    var html = '';
+    html += heroHtml();
+    if (p) html += savedBar(p);
+    html += '<section class="section"><div class="card form-card">' +
+      '<div class="section-head" style="margin-bottom:14px"><h2 class="section-title">사주 입력</h2><span class="section-sub">약 30초</span></div>' +
+      formHtml({}) +
+      '</div></section>';
+    /* 사주를 입력하기 전에는 각 메뉴를 열 수 없으므로 누르면 입력 폼으로 안내하고,
+     * 저장된 사주가 있으면 지금 보고 있는 사주 기준으로 해당 메뉴를 바로 연다. */
+    html += '<section class="section"><div class="feature-grid">' +
+      (p
+        ? featureBtn('☰', '정통사주', '원국·십성·용신·대운', 'chart') +
+          featureBtn('✦', '신년운세', yearLabel(), 'fortune', 'year') +
+          featureBtn('✧', '맞춤 개운법', '오늘의 처방', 'gaewun') +
+          featureBtn('♡', '궁합·택일', '인연과 길일', 'compat')
+        : onboardCard('☰', '정통사주', '원국·십성·12운성·신살·대운') +
+          onboardCard('✦', '신년운세', '2027 정미년 월별 흐름') +
+          onboardCard('✧', '맞춤 개운법', '용신 기반 5대 처방') +
+          onboardCard('♡', '궁합·택일', '인연 분석과 길일 Top 5')) +
+      '</div></section>';
+    html += '<p class="footer-note">입력한 정보는 이 기기(브라우저 저장소)에만 저장되며 외부로 전송되지 않습니다.<br>사주는 참고의 지혜이며, 결정은 언제나 당신의 몫입니다.</p>';
+    return html;
+  }
+
+  function heroHtml() {
+    return '<section class="hero">' +
+      '<div class="hero-seal">命</div>' +
+      '<h1>내 사주의 결을 알고<br><em>운을 여는 방법</em>까지</h1>' +
+      '<p class="lead">정통 만세력으로 사주팔자를 세우고, 신년운세·오늘의 운세·궁합·택일부터 내 사주에만 맞춘 <b class="gold-text">개운법</b>까지 처방합니다.</p>' +
+      '<div class="hero-tags">' +
+      '<span class="badge">24절기 만세력</span><span class="badge">음력·윤달</span><span class="badge">시주 보정</span><span class="badge gold">정밀 개운법</span>' +
+      '</div></section>';
+  }
+
+  /* 저장된 사주가 있을 때만 메인 상단에 놓는 '저장된 사주로 바로 보기' 바 */
+  function savedBar(p) {
+    var a = analyze(p);
+    var html = '<section class="section" style="margin-top:-6px;margin-bottom:20px"><div class="saved-bar">' +
+      '<div class="saved-top">' +
+      '<span class="saved-pav el-' + a.dayElem + ' elbg-' + a.dayElem + '" aria-hidden="true">' + S.GAN[a.dayStem] + '</span>' +
+      '<span class="saved-info"><span class="saved-kicker">저장된 사주</span>' +
+      '<strong>' + esc(p.name || '이름 없음') + '</strong>' +
+      '<span class="saved-meta">' + a.pillarText.day + '일생 · ' + profileLabel(p) + '</span></span></div>' +
+      '<button class="btn primary block sm" type="button" data-act="go" data-screen="dashboard">내 사주 대시보드 열기 →</button>' +
+      '</div>';
+    if (db.profiles.length > 1) {
+      html += '<div class="saved-chips">' + db.profiles.map(function (x) {
+        var xa = analyze(x);
+        return '<button type="button" class="saved-chip' + (x.id === db.current ? ' on' : '') + '" data-act="switchDash" data-id="' + x.id + '">' +
+          '<span class="saved-chip-el el-' + xa.dayElem + '" aria-hidden="true">' + S.GAN[xa.dayStem] + '</span>' + esc(x.name || '이름 없음') + '</button>';
+      }).join('') + '</div>';
+    }
+    return html + '</section>';
+  }
+
+  /* ---------------- 화면: 내 사주 대시보드 (#/dashboard) ---------------- */
+  /* 개인별 화면: 오늘 운세·개운 미션·신년운세 프로모·4개 타일·내 사주 요약 */
+  function screenDashboard() {
+    var p = currentProfile();
+    if (!p) {
+      return '<section class="section"><p class="eyebrow">내 사주</p><h1 style="font-size:22px;margin:5px 0 12px">아직 저장된 사주가 없습니다</h1></section>' +
+        '<div class="card"><p class="small muted">사주를 입력하면 오늘의 운세와 개운 미션을 이 화면에서 볼 수 있습니다.</p>' +
+        '<button class="btn primary block" data-act="go" data-screen="home" style="margin-top:12px">사주 입력하러 가기</button></div>';
+    }
     var a = analyze(p);
     var f = S.dayFortune(a, new Date());
     var sum = I.summary(a);
@@ -267,10 +333,11 @@
     var done = missions.items.filter(function (m) { return m.done; }).length;
 
     var html = '';
-    html += '<section class="section">' +
-      '<p class="eyebrow">' + f.dateText + '</p>' +
-      '<h1 style="font-size:22px;margin:6px 0 4px">' + esc(p.name || '당신') + '님의 오늘</h1>' +
-      '<p class="small dim">' + a.pillarText.year + ' ' + a.pillarText.month + ' ' + a.pillarText.day + ' ' + a.pillarText.hour +
+    html += '<section class="section"><div class="section-head" style="align-items:flex-start;margin-bottom:0">' +
+      '<div><p class="eyebrow">' + f.dateText + '</p>' +
+      '<h1 style="font-size:22px;margin:6px 0 0">' + esc(p.name || '당신') + '님의 오늘</h1></div>' +
+      '<button class="tiny dim" type="button" data-act="go" data-screen="home" aria-label="메인 화면으로">메인 ⌂</button></div>' +
+      '<p class="small dim" style="margin:6px 2px 0">' + a.pillarText.year + ' ' + a.pillarText.month + ' ' + a.pillarText.day + ' ' + a.pillarText.hour +
       ' · ' + a.gyeok.name + ' · 용신 ' + S.ELEM[a.yong.yongsin] + '</p></section>';
 
     html += '<section class="card gold" style="margin-bottom:12px">' +
@@ -369,30 +436,6 @@
       '<div class="fi">' + icon + '</div><strong>' + title + '</strong><span>' + sub + '</span></button>';
   }
 
-  function screenOnboarding() {
-    var html = '';
-    html += '<section class="hero">' +
-      '<div class="hero-seal">命</div>' +
-      '<h1>내 사주의 결을 알고<br><em>운을 여는 방법</em>까지</h1>' +
-      '<p class="lead">정통 만세력으로 사주팔자를 세우고, 신년운세·오늘의 운세·궁합·택일부터 내 사주에만 맞춘 <b class="gold-text">개운법</b>까지 처방합니다.</p>' +
-      '<div class="hero-tags">' +
-      '<span class="badge">24절기 만세력</span><span class="badge">음력·윤달</span><span class="badge">시주 보정</span><span class="badge gold">정밀 개운법</span>' +
-      '</div></section>';
-    html += '<section class="section"><div class="card form-card">' +
-      '<div class="section-head" style="margin-bottom:14px"><h2 class="section-title">사주 입력</h2><span class="section-sub">약 30초</span></div>' +
-      formHtml({}) +
-      '</div></section>';
-    /* 사주를 입력하기 전에는 각 메뉴를 열 수 없으므로, 누르면 입력 폼으로 안내한다 */
-    html += '<section class="section"><div class="feature-grid">' +
-      onboardCard('☰', '정통사주', '원국·십성·12운성·신살·대운') +
-      onboardCard('✦', '신년운세', '2027 정미년 월별 흐름') +
-      onboardCard('✧', '맞춤 개운법', '용신 기반 5대 처방') +
-      onboardCard('♡', '궁합·택일', '인연 분석과 길일 Top 5') +
-      '</div></section>';
-    html += '<p class="footer-note">입력한 정보는 이 기기(브라우저 저장소)에만 저장되며 외부로 전송되지 않습니다.<br>사주는 참고의 지혜이며, 결정은 언제나 당신의 몫입니다.</p>';
-    return html;
-  }
-
   function opt(v, label, sel) { return '<option value="' + v + '"' + (String(v) === String(sel) ? ' selected' : '') + '>' + label + '</option>'; }
 
   /* 연도 옵션
@@ -475,7 +518,7 @@
   /* ---------------- 화면: 정통사주 ---------------- */
   function screenChart() {
     var p = currentProfile();
-    if (!p) return screenOnboarding();
+    if (!p) return screenHome();
     var a = analyze(p);
     var tabs = [['wonguk', '원국'], ['sung', '성격'], ['jae', '재물'], ['jik', '직업'], ['yeon', '연애'], ['geon', '건강'], ['dae', '대운']];
     var html = '';
@@ -628,7 +671,7 @@
   /* ---------------- 화면: 운세 ---------------- */
   function screenFortune() {
     var p = currentProfile();
-    if (!p) return screenOnboarding();
+    if (!p) return screenHome();
     var a = analyze(p);
     var html = '';
     html += '<section class="section"><p class="eyebrow">' + (state.fortuneTab === 'year' ? '신년운세' : '운세') + '</p>' +
@@ -745,7 +788,7 @@
   /* ---------------- 화면: 개운법 ---------------- */
   function screenGaewun() {
     var p = currentProfile();
-    if (!p) return screenOnboarding();
+    if (!p) return screenHome();
     var a = analyze(p);
     var gs = G.summary(a);
     var domains = G.domains(a);
@@ -830,7 +873,7 @@
   /* ---------------- 화면: 궁합·택일 ---------------- */
   function screenCompat() {
     var p = currentProfile();
-    if (!p) return screenOnboarding();
+    if (!p) return screenHome();
     var a = analyze(p);
     var html = '<section class="section"><p class="eyebrow">궁합 · 택일</p>' +
       '<h1 style="font-size:22px;margin:5px 0 12px">' + esc(p.name || '당신') + '의 인연과 길일</h1>' +
@@ -1038,6 +1081,7 @@
     try {
       switch (state.screen) {
         case 'home': html = screenHome(); break;
+        case 'dashboard': html = screenDashboard(); break;
         case 'new': html = '<section class="section"><p class="eyebrow">새 사주</p><h1 style="font-size:22px;margin:5px 0 12px">사주 입력</h1></section><div class="card form-card">' +
           formHtml({}) + '</div>'; break;
         case 'edit': {
@@ -1147,7 +1191,8 @@
     saveProfiles(); lsSet(K.current, db.current);
     delete cache[p.id];
     toast(p.name ? p.name + ' 사주를 저장했습니다' : '사주를 저장했습니다');
-    go(db.profiles.length > 1 ? 'chart' : 'chart');
+    /* 저장하면 그 사람의 개인 대시보드로 넘어간다 */
+    go('dashboard');
   }
 
   /* ---------------- 결과 카드 (1080×1350) ---------------- */
@@ -1345,7 +1390,15 @@
       case 'acc': t.parentElement.classList.toggle('open'); break;
       case 'switch': {
         db.current = t.dataset.id; lsSet(K.current, db.current); cache = {};
-        toast('프로필을 전환했습니다'); render(); break;
+        toast('프로필을 전환했습니다');
+        /* 저장함에서 다른 사람을 골랐으면 그 사주로 대시보드를 연다 (대시보드 안에서는 그대로) */
+        if (state.screen === 'vault') go('dashboard'); else render();
+        break;
+      }
+      case 'switchDash': {
+        /* 메인 상단 프로필 칩: 고른 사주로 대시보드 열기 */
+        db.current = t.dataset.id; lsSet(K.current, db.current); cache = {};
+        go('dashboard'); break;
       }
       case 'editProfile': go('edit', t.dataset.id); break;
       case 'delProfile': {
@@ -1470,15 +1523,16 @@
     }
   }, true);
 
-  /* 왼쪽 위 로고: 언제 눌러도 메인(#/home)으로. 사주가 없으면 홈이 온보딩을 보여 준다.
+  /* 왼쪽 위 로고: 언제 눌러도 메인(#/home)으로. 메인은 사주가 있어도 입력 화면 그대로다.
    * 이미 홈에 있으면 해시가 바뀌지 않아 hashchange가 없으므로 직접 다시 그리고 맨 위로 올린다. */
   document.getElementById('brandBtn').addEventListener('click', function () {
     if ((location.hash || '#/home') === '#/home') render();
     else go('home');
     window.scrollTo(0, 0);
   });
+  /* 오른쪽 위 칩: 저장된 사주가 있으면 그 사주의 대시보드로, 없으면 사주 입력으로 */
   document.getElementById('profileChip').addEventListener('click', function () {
-    if (db.profiles.length) go('vault'); else go('new');
+    if (db.profiles.length) go('dashboard'); else go('new');
   });
   document.getElementById('sheetBackdrop').addEventListener('click', closeSheet);
 
